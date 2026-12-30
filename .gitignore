@@ -1,0 +1,15 @@
+# Signing keys — never publish
+*.keystore
+*.jks
+keystore.properties
+
+# Local sync data
+data.json
+
+# Build outputs
+build/
+out/
+*.class
+*.dex
+unsigned.apk
+aligned.apk
