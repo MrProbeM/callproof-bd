@@ -5,55 +5,105 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CallProof BD — Dashboard (pilot)</title>
 <style>
-  :root{--navy:#0F2B46;--cream:#FAF6EE;--green:#2E9E6B;--red:#C0392B;--muted:#5A6B7A;--line:#E4DCC8}
-  *{box-sizing:border-box} body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--cream);color:#22303C}
-  header{background:var(--navy);color:var(--cream);padding:18px 16px}
-  header h1{margin:0;font-size:24px} header p{margin:4px 0 0;color:#C9D6E2;font-size:13px}
-  main{max-width:1000px;margin:0 auto;padding:14px}
-  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
-  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin:10px 0}
-  .stat{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px}
-  .stat b{display:block;font-size:28px;color:var(--navy)} .stat span{color:var(--muted);font-size:13px}
+  :root{
+    --bg:#FAF6EE;--surface:#FFFFFF;--surface-2:#F3EDDD;--ink:#1D2B38;--muted:#4E6070;
+    --line:#E4DCC8;--navy:#0F2B46;--navy-ink:#FFFFFF;--teal:#0E7C7B;
+    --green:#1F7A4D;--green-bg:#E3F2E9;--red:#B3261E;--red-bg:#FBE9E7;
+    --amber:#8A5A00;--amber-bg:#FBF0D9;--gray-bg:#EAF0F5;
+    --r-card:16px;--r-ctl:11px;
+    --shadow:0 1px 2px rgba(15,43,70,.06),0 6px 18px rgba(15,43,70,.07);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Bengali",sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.55}
+  header{background:var(--navy);color:#fff;padding:22px 16px 20px}
+  .headwrap{max-width:1000px;margin:0 auto;display:flex;gap:14px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+  header h1{margin:0;font-size:27px;letter-spacing:-.02em;line-height:1.15}
+  header h1 .dot{color:#3EC6C5}
+  header p{margin:5px 0 0;color:#C9D6E2;font-size:13.5px;max-width:62ch}
+  #modeBadge{display:inline-block;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);
+    color:#fff;border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:600;white-space:nowrap;margin-top:4px}
+  main{max-width:1000px;margin:0 auto;padding:16px 14px 40px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);
+    box-shadow:var(--shadow);padding:18px;margin:14px 0}
+  h2{color:var(--navy);font-size:17px;margin:0 0 6px;letter-spacing:-.01em}
+  .sub{color:var(--muted);font-size:13px;margin:0 0 12px}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:14px 0}
+  .stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);
+    box-shadow:var(--shadow);padding:16px}
+  .stat span{display:block;color:var(--muted);font-size:12.5px;font-weight:600;letter-spacing:.02em}
+  .stat b{display:block;font-size:31px;line-height:1.15;color:var(--navy);font-variant-numeric:tabular-nums;margin-top:2px}
   .stat.bad b{color:var(--red)} .stat.good b{color:var(--green)}
-  h2{color:var(--navy);font-size:17px;margin:0 0 10px}
-  table{width:100%;border-collapse:collapse;font-size:14px}
-  th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
-  th{color:var(--muted);font-weight:600}
-  .tag{padding:2px 8px;border-radius:20px;font-size:12px;color:#fff;white-space:nowrap}
-  .missed{background:var(--red)} .incoming{background:var(--green)} .outgoing{background:var(--navy)} .rejected,.other,.blocked{background:var(--muted)}
-  button{background:var(--navy);color:#fff;border:0;border-radius:9px;padding:9px 14px;font-size:14px;cursor:pointer}
-  button.green{background:var(--green)} button:disabled{background:#B9C4CE;cursor:default}
-  select,textarea,input[type=text],input[type=password]{width:100%;padding:10px;border:1px solid var(--line);border-radius:9px;font-size:14px;background:#fff}
-  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px} @media(max-width:720px){.grid2{grid-template-columns:1fr}}
-  .tokenbox{font-family:monospace;font-size:12px;word-break:break-all;background:var(--cream);border:1px dashed var(--line);border-radius:9px;padding:10px}
-  tr.clickable{cursor:pointer} tr.clickable:hover{background:var(--cream)}
-  textarea{min-height:70px;font-family:monospace;font-size:12px}
+  table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+  th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+  tbody tr:last-child td{border-bottom:0}
+  th{color:var(--muted);font-weight:600;font-size:12.5px}
+  .tag{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
+  .tag.missed{background:var(--red-bg);color:var(--red)}
+  .tag.incoming{background:var(--green-bg);color:var(--green)}
+  .tag.outgoing{background:var(--gray-bg);color:var(--navy)}
+  .tag.rejected,.tag.other,.tag.blocked{background:var(--amber-bg);color:var(--amber)}
+  button{background:var(--navy);color:var(--navy-ink);border:0;border-radius:var(--r-ctl);
+    min-height:44px;padding:10px 18px;font-size:14.5px;font-weight:600;cursor:pointer;
+    transition:transform .15s ease-out,background .15s ease-out}
+  button:hover{background:#17395c} button:active{transform:scale(.97)}
+  button.green{background:var(--teal)} button.green:hover{background:#0a6564}
+  button:disabled{background:#C7D2DC;color:#43586A;cursor:default;transform:none}
+  button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{
+    outline:2px solid var(--teal);outline-offset:2px}
+  select,textarea,input[type=text],input[type=password],input[type=file]{
+    width:100%;min-height:48px;padding:11px 12px;border:1px solid #CBBFA3;
+    border-radius:var(--r-ctl);font-size:15px;background:#fff;color:var(--ink)}
+  select{width:auto}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  @media(max-width:720px){.grid2{grid-template-columns:1fr}}
+  .fieldlabel{font-weight:700;color:var(--navy);margin:0 0 8px;font-size:14.5px}
+  .tokenbox{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;word-break:break-all;
+    background:var(--surface-2);border:1px dashed #CBBFA3;border-radius:var(--r-ctl);padding:12px}
+  tr.clickable{cursor:pointer;min-height:48px}
+  tr.clickable:hover{background:var(--bg)}
+  textarea{min-height:76px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px}
   .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-  .muted{color:var(--muted);font-size:13px}
-  .pending{border-left:4px solid var(--red)}
-  @media(max-width:640px){.hide-sm{display:none} th,td{padding:7px 4px;font-size:13px}}
+  .muted{color:var(--muted);font-size:13.5px}
+  .pending{border-left:5px solid var(--red)}
+  .empty{background:var(--green-bg);color:var(--green);border-radius:var(--r-ctl);
+    padding:14px;font-weight:600;margin:0}
+  .rank{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;
+    border-radius:50%;background:var(--gray-bg);color:var(--navy);font-weight:700;font-size:13px}
+  .rank.first{background:var(--navy);color:#fff}
+  footer{max-width:1000px;margin:0 auto;padding:0 14px 28px;color:var(--muted);font-size:13px}
+  @media(max-width:640px){
+    .hide-sm{display:none} th,td{padding:9px 5px;font-size:13.5px}
+    header h1{font-size:24px} .card{padding:15px}
+    .cards{grid-template-columns:repeat(2,1fr)} .stat b{font-size:26px}
+  }
+  @media(prefers-reduced-motion:reduce){button{transition:none} button:active{transform:none}}
 </style>
 </head>
 <body>
 <header>
-  <h1>CallProof BD</h1>
-  <p>Office SIM call proof dashboard · অফিস SIM-এর কল ড্যাশবোর্ড — <span id="modeBadge">sample data</span></p>
+  <div class="headwrap">
+    <div>
+      <h1>CallProof BD<span class="dot">.</span></h1>
+      <p>Office SIM call proof dashboard · অফিস SIM-এর কল ড্যাশবোর্ড। Missed call jeno hariye na jay — protita call er proof, ek jaygay.</p>
+    </div>
+    <span id="modeBadge">sample data</span>
+  </div>
 </header>
 <main>
   <section class="card">
-    <h2>🏢 Workspace — team er data / your team's data</h2>
+    <h2>Workspace — team er data / your team's data</h2>
     <p class="muted" id="wsStatus">Sample data dekhano hocche. Nijer team er live data dekhte workspace banan ba admin/staff token diye connect korun. Server na thakle (jemon ei public demo page e) sample data-i thakbe — kichu bhangbe na.<br>
     Showing sample data. Create a workspace or connect with an admin/staff token to see your team's live data. With no server (like this public demo page) it stays on sample data.</p>
     <div class="grid2">
       <div>
-        <p class="muted"><b>Notun workspace / New workspace</b></p>
+        <p class="fieldlabel">Notun workspace / New workspace</p>
         <input type="text" id="wsName" placeholder="Business er naam / business name">
         <p></p>
         <button class="green" id="createWsBtn">Workspace banan</button>
         <div id="adminTokenBox"></div>
       </div>
       <div>
-        <p class="muted"><b>Token diye connect / Connect with token</b></p>
+        <p class="fieldlabel">Token diye connect / Connect with token</p>
         <input type="text" id="serverUrl" placeholder="Server URL (khali = ei site er server)">
         <p></p>
         <input type="password" id="tokenInput" placeholder="Admin ba staff token paste korun">
@@ -69,7 +119,7 @@
       <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
       <div class="grid2">
         <div>
-          <p class="muted"><b>Staff invite / কর্মী যোগ করুন</b></p>
+          <p class="fieldlabel">Staff invite / কর্মী যোগ করুন</p>
           <input type="text" id="inviteName" placeholder="Staff er naam / staff name">
           <p></p>
           <button class="green" id="inviteBtn">Invite code banan</button>
@@ -77,7 +127,7 @@
           <p class="muted">Code ta staff ke din. App e server URL + ei code diye join korbe. Code ekbar-i use hoy. / Give the code to the staff member; they join in the app with the server URL + this code. Single-use.</p>
         </div>
         <div>
-          <p class="muted"><b>Telegram missed-call alert</b> <span id="tgStatus"></span></p>
+          <p class="fieldlabel">Telegram missed-call alert <span id="tgStatus"></span></p>
           <input type="password" id="tgBotToken" placeholder="Bot token (BotFather theke)">
           <p></p>
           <input type="text" id="tgChatId" placeholder="Chat ID">
@@ -89,21 +139,21 @@
     </div>
   </section>
   <section class="card">
-    <h2>👥 Staff — naam e click korle tar call dekhabe / click a name for their calls</h2>
+    <h2>Staff</h2><p class="sub">Naam e click korle tar call dekhabe / click a name for their calls</p>
     <div id="staffList"></div>
     <div id="staffDetail"></div>
   </section>
   <section class="cards" id="stats"></section>
   <section class="card pending">
-    <h2>🔴 Callback board — missed call, ekhono callback hoy nai</h2>
+    <h2>Callback board — ekhono callback hoy nai</h2><p class="sub">Missed call gula ekhane thake jotokkhon na callback hocche. Claim korle team bujhbe apni dayitto niyechen.</p>
     <div id="board"></div>
   </section>
   <section class="card">
-    <h2>🏆 Leaderboard (talk time onujayi)</h2>
+    <h2>Leaderboard</h2><p class="sub">Talk time onujayi sajano / ranked by talk time</p>
     <div id="leaderboard"></div>
   </section>
   <section class="card">
-    <h2>📞 Call log</h2>
+    <h2>Call log</h2>
     <div class="row" style="margin-bottom:10px">
       <select id="staffFilter" style="max-width:280px"></select>
       <span class="muted" id="callCount"></span>
@@ -114,7 +164,7 @@
     </table></div>
   </section>
   <section class="card">
-    <h2>⬆ Import — app theke export kora JSON</h2>
+    <h2>Import — app theke export kora JSON</h2>
     <p class="muted">CallProof app e "Export JSON" diye paowa file ba paste kora JSON ekhane din. Dashboard shei data diye abar sajbe.</p>
     <input type="file" id="fileInput" accept=".json,application/json,text/plain">
     <p></p>
@@ -128,6 +178,7 @@
     </div>
   </section>
 </main>
+<footer>CallProof BD pilot — office SIM only, personal SIM kokhono track hoy na. Sample data diye demo; nijer team er jonno workspace connect korun.</footer>
 <script>
 // ---- pure logic (same as tests/logic.js, inlined so this file is self-contained) ----
 function normalizeNumber(n){return String(n||"").replace(/[^\d+]/g,"").replace(/^\+880/,"0").replace(/^880(?=1)/,"0");}
@@ -204,16 +255,16 @@ function render(){
     ["Calls today",s.total,""],["Answered (incoming)",s.incoming,"good"],
     ["Missed",s.missed,"bad"],["Answer rate",s.answerRate+"%",s.answerRate>=80?"good":"bad"],
     ["Talk time",fmtDur(s.talkSec),""]
-  ].map(([label,val,cls])=>`<div class="stat ${cls}"><b>${val}</b><span>${label}</span></div>`).join("");
+  ].map(([label,val,cls])=>`<div class="stat ${cls}"><span>${label}</span><b>${val}</b></div>`).join("");
   const pending=pendingCallbacks(calls);
   $("board").innerHTML=pending.length?`<table><thead><tr><th>Number</th><th class="hide-sm">Kar phone e missed</th><th>Time</th><th></th></tr></thead><tbody>${
     pending.map(c=>{const key=c.number+"|"+c.timestamp;const isClaimed=claimed.has(key);
       return `<tr><td><b>${esc(c.number)}</b>${c.name?" ("+esc(c.name)+")":""}</td><td class="hide-sm">${esc(c.staff)}</td>
       <td>${fmtTime(c.timestamp)}</td>
       <td><button ${isClaimed?"disabled":""} onclick="claim('${key}')">${isClaimed?"Claimed ✓":"Claim korun"}</button></td></tr>`;}).join("")
-  }</tbody></table>`:`<p class="muted">🎉 Kono pending callback nai. Shob missed call e callback hoyeche.</p>`;
+  }</tbody></table>`:`<p class="empty">Kono pending callback nai. Shob missed call e callback hoyeche. / All missed calls have been called back.</p>`;
   $("leaderboard").innerHTML=`<table><thead><tr><th>#</th><th>Staff</th><th>Calls</th><th>Outgoing</th><th>Missed</th><th>Talk time</th></tr></thead><tbody>${
-    leaderboard(calls).map((r,i)=>`<tr><td>${i+1}</td><td><b>${esc(r.staff)}</b></td><td>${r.total}</td><td>${r.outgoing}</td><td>${r.missed}</td><td>${fmtDur(r.talkSec)}</td></tr>`).join("")
+    leaderboard(calls).map((r,i)=>`<tr><td><span class="rank${i===0?" first":""}">${i+1}</span></td><td><b>${esc(r.staff)}</b></td><td>${r.total}</td><td>${r.outgoing}</td><td>${r.missed}</td><td>${fmtDur(r.talkSec)}</td></tr>`).join("")
   }</tbody></table>`;
   renderStaffList();
   const staffList=[...new Set(calls.map(c=>c.staff))].sort();

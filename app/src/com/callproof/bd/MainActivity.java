@@ -52,16 +52,27 @@ import java.util.Map;
  */
 public class MainActivity extends Activity {
 
+    // Design tokens — same values as dashboard index.html :root
     static final int NAVY = Color.parseColor("#0F2B46");
     static final int CREAM = Color.parseColor("#FAF6EE");
-    static final int GREEN = Color.parseColor("#2E9E6B");
-    static final int RED = Color.parseColor("#C0392B");
-    static final int MUTED = Color.parseColor("#5A6B7A");
+    static final int TEAL = Color.parseColor("#0E7C7B");
+    static final int GREEN = Color.parseColor("#1F7A4D");
+    static final int GREEN_BG = Color.parseColor("#E3F2E9");
+    static final int RED = Color.parseColor("#B3261E");
+    static final int RED_BG = Color.parseColor("#FBE9E7");
+    static final int AMBER = Color.parseColor("#8A5A00");
+    static final int AMBER_BG = Color.parseColor("#FBF0D9");
+    static final int GRAY_BG = Color.parseColor("#EAF0F5");
+    static final int INK = Color.parseColor("#1D2B38");
+    static final int MUTED = Color.parseColor("#4E6070");
+    static final int LINE = Color.parseColor("#E4DCC8");
     static final int REQ_PERMS = 42;
 
     SharedPreferences prefs;
     LinearLayout root;
-    TextView statusView, statsView, callsView, joinStatusView, bgStatusView;
+    TextView statusView, joinStatusView, bgStatusView;
+    TextView statTotal, statMissed, statTalk;
+    LinearLayout callsList;
     RadioGroup simGroup;
     EditText serverField, inviteField;
     final List<SyncEngine.Call> currentCalls = new ArrayList<>();
@@ -97,23 +108,63 @@ public class MainActivity extends Activity {
     Button button(String s, int bg) {
         Button btn = new Button(this);
         btn.setText(s); btn.setTextColor(Color.WHITE); btn.setAllCaps(false);
+        btn.setTextSize(15); btn.setTypeface(Typeface.DEFAULT_BOLD);
         GradientDrawable g = new GradientDrawable();
-        g.setColor(bg); g.setCornerRadius(dp(10));
+        g.setColor(bg); g.setCornerRadius(dp(12));
         btn.setBackground(g);
+        btn.setElevation(dp(2));
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(48));
-        p.setMargins(0, dp(6), 0, dp(6));
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(52));
+        p.setMargins(0, dp(5), 0, dp(5));
         btn.setLayoutParams(p);
         return btn;
+    }
+    EditText field(String hint) {
+        EditText e = new EditText(this);
+        e.setHint(hint); e.setSingleLine(true); e.setTextSize(15);
+        e.setTextColor(INK); e.setHintTextColor(MUTED);
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(Color.WHITE); g.setCornerRadius(dp(11));
+        g.setStroke(dp(1), Color.parseColor("#CBBFA3"));
+        e.setBackground(g);
+        e.setPadding(dp(14), dp(13), dp(14), dp(13));
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        p.setMargins(0, dp(5), 0, dp(5));
+        e.setLayoutParams(p);
+        return e;
+    }
+    TextView sectionTitle(String s) {
+        TextView t = text(s, 16, NAVY, true);
+        t.setPadding(0, 0, 0, dp(6));
+        return t;
+    }
+    LinearLayout statCard(String label, int valueColor) {
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.VERTICAL);
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(Color.WHITE); g.setCornerRadius(dp(16));
+        g.setStroke(dp(1), LINE);
+        c.setBackground(g); c.setElevation(dp(1));
+        c.setPadding(dp(12), dp(12), dp(12), dp(12));
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        p.setMargins(dp(4), dp(6), dp(4), dp(6));
+        c.setLayoutParams(p);
+        c.addView(text(label, 12, MUTED, true));
+        TextView v = text("-", 24, valueColor, true);
+        c.addView(v);
+        c.setTag(v);
+        return c;
     }
     View card(View child) {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable g = new GradientDrawable();
-        g.setColor(Color.WHITE); g.setCornerRadius(dp(12));
-        g.setStroke(dp(1), Color.parseColor("#E4DCC8"));
-        c.setBackground(g);
-        c.setPadding(dp(14), dp(12), dp(14), dp(12));
+        g.setColor(Color.WHITE); g.setCornerRadius(dp(16));
+        g.setStroke(dp(1), LINE);
+        c.setBackground(g); c.setElevation(dp(1));
+        c.setPadding(dp(16), dp(14), dp(16), dp(14));
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         p.setMargins(0, dp(6), 0, dp(6));
@@ -129,11 +180,25 @@ public class MainActivity extends Activity {
         scroll.addView(root);
         setContentView(scroll);
 
-        root.addView(text("CallProof BD", 26, NAVY, true));
-        root.addView(text("Office SIM call proof · অফিস SIM-এর কল প্রমাণ (pilot 0.2.0)", 13, MUTED, false));
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.VERTICAL);
+        GradientDrawable hg = new GradientDrawable();
+        hg.setColor(NAVY); hg.setCornerRadius(dp(18));
+        header.setBackground(hg); header.setElevation(dp(2));
+        header.setPadding(dp(18), dp(18), dp(18), dp(18));
+        LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        hp.setMargins(0, dp(4), 0, dp(8));
+        header.setLayoutParams(hp);
+        header.addView(text("CallProof BD", 27, Color.WHITE, true));
+        header.addView(text("Office SIM call proof · অফিস SIM-এর কল প্রমাণ", 14,
+                Color.parseColor("#C9D6E2"), false));
+        header.addView(text("Pilot 0.3.0 · missed call jeno hariye na jay", 12,
+                Color.parseColor("#8FB3CC"), false));
+        root.addView(header);
 
         LinearLayout privacy = col(); privacy.setPadding(0,0,0,0);
-        privacy.addView(text("🔒 Privacy / গোপনীয়তা", 15, NAVY, true));
+        privacy.addView(sectionTitle("Privacy / গোপনীয়তা"));
         privacy.addView(text(
             "Sudhu apni je SIM ta \"office\" hishebe select korben, shei SIM er call e ekhane dekhabe ar sync hobe. "
           + "Personal SIM er call pora, dekhano ba pathano — konotai hoy na.\n"
@@ -149,32 +214,36 @@ public class MainActivity extends Activity {
         root.addView(permBtn);
 
         LinearLayout simBox = col(); simBox.setPadding(0,0,0,0);
-        simBox.addView(text("Office SIM select korun / Pick office SIM", 15, NAVY, true));
+        simBox.addView(sectionTitle("Office SIM select korun / Pick office SIM"));
         simGroup = new RadioGroup(this);
         simBox.addView(simGroup);
         root.addView(card(simBox));
 
-        statsView = text("", 15, NAVY, true);
-        root.addView(card(statsView));
+        LinearLayout statsRow = new LinearLayout(this);
+        statsRow.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout cTotal = statCard("TOTAL CALLS", NAVY);
+        LinearLayout cMissed = statCard("MISSED", RED);
+        LinearLayout cTalk = statCard("TALK TIME", GREEN);
+        statTotal = (TextView) cTotal.getTag();
+        statMissed = (TextView) cMissed.getTag();
+        statTalk = (TextView) cTalk.getTag();
+        statsRow.addView(cTotal); statsRow.addView(cMissed); statsRow.addView(cTalk);
+        root.addView(statsRow);
 
         // ---- workspace join + sync ----
         LinearLayout syncBox = col(); syncBox.setPadding(0,0,0,0);
-        syncBox.addView(text("Workspace join + sync", 15, NAVY, true));
+        syncBox.addView(sectionTitle("Workspace join + sync"));
         joinStatusView = text("", 13, MUTED, false);
         syncBox.addView(joinStatusView);
-        serverField = new EditText(this);
-        serverField.setHint("Server URL, jemon https://sync.example.com");
+        serverField = field("Server URL, jemon https://sync.example.com");
         serverField.setText(SyncEngine.serverUrl(this));
-        serverField.setSingleLine(true);
         syncBox.addView(serverField);
-        inviteField = new EditText(this);
-        inviteField.setHint("Invite code (manager diben / from your manager)");
-        inviteField.setSingleLine(true);
+        inviteField = field("Invite code (manager diben / from your manager)");
         syncBox.addView(inviteField);
         Button joinBtn = button("Join korun / Join workspace", NAVY);
         joinBtn.setOnClickListener(v -> joinWorkspace());
         syncBox.addView(joinBtn);
-        Button syncBtn = button("Sync now / এখন sync করুন", GREEN);
+        Button syncBtn = button("Sync now / এখন sync করুন", TEAL);
         syncBtn.setOnClickListener(v -> syncNow());
         syncBox.addView(syncBtn);
         Button exportBtn = button("Export JSON (share / copy)", NAVY);
@@ -187,7 +256,7 @@ public class MainActivity extends Activity {
 
         // ---- background sync reliability ----
         LinearLayout bgBox = col(); bgBox.setPadding(0,0,0,0);
-        bgBox.addView(text("Background sync thik rakha / Keep background sync alive", 15, NAVY, true));
+        bgBox.addView(sectionTitle("Background sync thik rakha / Keep background sync alive"));
         bgStatusView = text("", 13, MUTED, false);
         bgBox.addView(bgStatusView);
         Button batteryBtn = button("Battery restriction off korun / Allow unrestricted battery", NAVY);
@@ -210,10 +279,10 @@ public class MainActivity extends Activity {
         root.addView(card(bgBox));
 
         LinearLayout callsBox = col(); callsBox.setPadding(0,0,0,0);
-        callsBox.addView(text("Last 50 office-SIM calls / শেষ ৫০টি অফিস কল", 15, NAVY, true));
-        callsView = text("", 13, Color.parseColor("#22303C"), false);
-        callsView.setTypeface(Typeface.MONOSPACE);
-        callsBox.addView(callsView);
+        callsBox.addView(sectionTitle("Last 50 office-SIM calls / শেষ ৫০টি অফিস কল"));
+        callsList = new LinearLayout(this);
+        callsList.setOrientation(LinearLayout.VERTICAL);
+        callsBox.addView(callsList);
         root.addView(card(callsBox));
     }
 
@@ -307,8 +376,8 @@ public class MainActivity extends Activity {
         if (!hasPerms()) {
             statusView.setText("⚠ Permission ekhono dewa hoy nai. Uporer button e tap kore call-log permission din.\n"
                 + "Permission not granted yet — tap the button above.");
-            statsView.setText("—");
-            callsView.setText("");
+            setStats(0, 0, 0);
+            showEmptyCalls("Permission dile ekhane office-SIM call dekhabe.\nGrant permission to see office-SIM calls here.");
             return;
         }
         Map<String, String> accounts = discoverAccounts();
@@ -332,8 +401,8 @@ public class MainActivity extends Activity {
         }
         if (selected == null) {
             statusView.setText("Office SIM select korun — tarpor call dekhabe.\nPick your office SIM above to see its calls.");
-            statsView.setText("—");
-            callsView.setText("");
+            setStats(0, 0, 0);
+            showEmptyCalls("Office SIM select korle call dekhabe.\nPick your office SIM to see calls.");
             currentCalls.clear();
             return;
         }
@@ -346,20 +415,71 @@ public class MainActivity extends Activity {
         }
         statusView.setText("✅ Office SIM selected. Personal SIM track hocche na.\nOffice SIM selected. Personal SIM is not tracked."
             + pendingNote());
-        statsView.setText("Total " + currentCalls.size() + "  ·  Missed " + missed
-            + "  ·  Talk " + (talk / 60) + "m " + (talk % 60) + "s");
-        SimpleDateFormat fmt = new SimpleDateFormat("dd MMM hh:mm a", Locale.US);
-        StringBuilder sb = new StringBuilder();
-        for (SyncEngine.Call c : currentCalls) {
-            String icon = c.type.equals("missed") ? "🔴" : c.type.equals("outgoing") ? "↗" : c.type.equals("incoming") ? "↙" : "•";
-            sb.append(icon).append(' ').append(c.number);
-            if (!c.name.isEmpty()) sb.append(" (").append(c.name).append(')');
-            sb.append('\n').append("   ").append(c.type).append(" · ")
-              .append(fmt.format(new Date(c.timestamp)))
-              .append(" · ").append(c.durationSec).append("s\n");
+        setStats(currentCalls.size(), missed, talk);
+        renderCallRows();
+    }
+
+    void setStats(int total, int missed, int talkSec) {
+        if (statTotal == null) return;
+        statTotal.setText(String.valueOf(total));
+        statMissed.setText(String.valueOf(missed));
+        statTalk.setText((talkSec / 60) + "m " + (talkSec % 60) + "s");
+    }
+    void showEmptyCalls(String msg) {
+        if (callsList == null) return;
+        callsList.removeAllViews();
+        TextView t = text(msg, 13, MUTED, false);
+        t.setPadding(0, dp(6), 0, dp(6));
+        callsList.addView(t);
+    }
+    void renderCallRows() {
+        callsList.removeAllViews();
+        if (currentCalls.isEmpty()) {
+            showEmptyCalls("Ei SIM e kono call log nai.\nNo calls logged on this SIM yet.");
+            return;
         }
-        callsView.setText(currentCalls.isEmpty()
-            ? "Ei SIM e kono call log nai.\nNo calls logged on this SIM yet." : sb.toString());
+        SimpleDateFormat fmt = new SimpleDateFormat("dd MMM, hh:mm a", Locale.US);
+        boolean first = true;
+        for (SyncEngine.Call c : currentCalls) {
+            if (!first) {
+                View div = new View(this);
+                div.setBackgroundColor(LINE);
+                div.setLayoutParams(new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, dp(1)));
+                callsList.addView(div);
+            }
+            first = false;
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.VERTICAL);
+            row.setPadding(0, dp(10), 0, dp(10));
+            LinearLayout top = new LinearLayout(this);
+            top.setOrientation(LinearLayout.HORIZONTAL);
+            top.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            TextView num = text(c.number + (c.name.isEmpty() ? "" : "  (" + c.name + ")"),
+                    16, INK, true);
+            num.setLayoutParams(new LinearLayout.LayoutParams(0,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            top.addView(num);
+            int fg = c.type.equals("missed") ? RED
+                    : c.type.equals("incoming") ? GREEN
+                    : c.type.equals("outgoing") ? NAVY : AMBER;
+            int bg = c.type.equals("missed") ? RED_BG
+                    : c.type.equals("incoming") ? GREEN_BG
+                    : c.type.equals("outgoing") ? GRAY_BG : AMBER_BG;
+            TextView chip = text(c.type, 12, fg, true);
+            GradientDrawable cg = new GradientDrawable();
+            cg.setColor(bg); cg.setCornerRadius(dp(999));
+            chip.setBackground(cg);
+            chip.setPadding(dp(10), dp(3), dp(10), dp(3));
+            top.addView(chip);
+            row.addView(top);
+            row.addView(text(fmt.format(new Date(c.timestamp)) + "  ·  "
+                    + (c.durationSec >= 60
+                        ? (c.durationSec / 60) + "m " + (c.durationSec % 60) + "s"
+                        : c.durationSec + "s"),
+                    13, MUTED, false));
+            callsList.addView(row);
+        }
     }
 
     String pendingNote() {
