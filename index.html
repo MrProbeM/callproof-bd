@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CallProof BD — Dashboard (pilot)</title>
+<style>
+  :root{--navy:#0F2B46;--cream:#FAF6EE;--green:#2E9E6B;--red:#C0392B;--muted:#5A6B7A;--line:#E4DCC8}
+  *{box-sizing:border-box} body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--cream);color:#22303C}
+  header{background:var(--navy);color:var(--cream);padding:18px 16px}
+  header h1{margin:0;font-size:24px} header p{margin:4px 0 0;color:#C9D6E2;font-size:13px}
+  main{max-width:1000px;margin:0 auto;padding:14px}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin:10px 0}
+  .stat{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px}
+  .stat b{display:block;font-size:28px;color:var(--navy)} .stat span{color:var(--muted);font-size:13px}
+  .stat.bad b{color:var(--red)} .stat.good b{color:var(--green)}
+  h2{color:var(--navy);font-size:17px;margin:0 0 10px}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
+  th{color:var(--muted);font-weight:600}
+  .tag{padding:2px 8px;border-radius:20px;font-size:12px;color:#fff;white-space:nowrap}
+  .missed{background:var(--red)} .incoming{background:var(--green)} .outgoing{background:var(--navy)} .rejected,.other,.blocked{background:var(--muted)}
+  button{background:var(--navy);color:#fff;border:0;border-radius:9px;padding:9px 14px;font-size:14px;cursor:pointer}
+  button.green{background:var(--green)} button:disabled{background:#B9C4CE;cursor:default}
+  select,textarea,input[type=text],input[type=password]{width:100%;padding:10px;border:1px solid var(--line);border-radius:9px;font-size:14px;background:#fff}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px} @media(max-width:720px){.grid2{grid-template-columns:1fr}}
+  .tokenbox{font-family:monospace;font-size:12px;word-break:break-all;background:var(--cream);border:1px dashed var(--line);border-radius:9px;padding:10px}
+  tr.clickable{cursor:pointer} tr.clickable:hover{background:var(--cream)}
+  textarea{min-height:70px;font-family:monospace;font-size:12px}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .muted{color:var(--muted);font-size:13px}
+  .pending{border-left:4px solid var(--red)}
+  @media(max-width:640px){.hide-sm{display:none} th,td{padding:7px 4px;font-size:13px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>CallProof BD</h1>
+  <p>Office SIM call proof dashboard · অফিস SIM-এর কল ড্যাশবোর্ড — <span id="modeBadge">sample data</span></p>
+</header>
+<main>
+  <section class="card">
+    <h2>🏢 Workspace — team er data / your team's data</h2>
+    <p class="muted" id="wsStatus">Sample data dekhano hocche. Nijer team er live data dekhte workspace banan ba admin/staff token diye connect korun. Server na thakle (jemon ei public demo page e) sample data-i thakbe — kichu bhangbe na.<br>
+    Showing sample data. Create a workspace or connect with an admin/staff token to see your team's live data. With no server (like this public demo page) it stays on sample data.</p>
+    <div class="grid2">
+      <div>
+        <p class="muted"><b>Notun workspace / New workspace</b></p>
+        <input type="text" id="wsName" placeholder="Business er naam / business name">
+        <p></p>
+        <button class="green" id="createWsBtn">Workspace banan</button>
+        <div id="adminTokenBox"></div>
+      </div>
+      <div>
+        <p class="muted"><b>Token diye connect / Connect with token</b></p>
+        <input type="text" id="serverUrl" placeholder="Server URL (khali = ei site er server)">
+        <p></p>
+        <input type="password" id="tokenInput" placeholder="Admin ba staff token paste korun">
+        <p></p>
+        <div class="row">
+          <button id="connectBtn">Connect korun</button>
+          <button id="disconnectBtn" style="display:none">Disconnect</button>
+        </div>
+        <p class="muted">Token ei browser ei save thake. Shared computer e disconnect kore jaben. / Token is saved in this browser only — disconnect on shared computers.</p>
+      </div>
+    </div>
+    <div id="adminTools" style="display:none">
+      <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+      <div class="grid2">
+        <div>
+          <p class="muted"><b>Staff invite / কর্মী যোগ করুন</b></p>
+          <input type="text" id="inviteName" placeholder="Staff er naam / staff name">
+          <p></p>
+          <button class="green" id="inviteBtn">Invite code banan</button>
+          <div id="inviteBox"></div>
+          <p class="muted">Code ta staff ke din. App e server URL + ei code diye join korbe. Code ekbar-i use hoy. / Give the code to the staff member; they join in the app with the server URL + this code. Single-use.</p>
+        </div>
+        <div>
+          <p class="muted"><b>Telegram missed-call alert</b> <span id="tgStatus"></span></p>
+          <input type="password" id="tgBotToken" placeholder="Bot token (BotFather theke)">
+          <p></p>
+          <input type="text" id="tgChatId" placeholder="Chat ID">
+          <p></p>
+          <button id="tgSaveBtn">Telegram save korun</button>
+          <p class="muted">Missed call hole manager er Telegram e alert jabe. Bot token server ei thake, ekhane dekhano hoy na. / Missed calls alert the manager on Telegram. The bot token stays on the server and is never shown here.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section class="card">
+    <h2>👥 Staff — naam e click korle tar call dekhabe / click a name for their calls</h2>
+    <div id="staffList"></div>
+    <div id="staffDetail"></div>
+  </section>
+  <section class="cards" id="stats"></section>
+  <section class="card pending">
+    <h2>🔴 Callback board — missed call, ekhono callback hoy nai</h2>
+    <div id="board"></div>
+  </section>
+  <section class="card">
+    <h2>🏆 Leaderboard (talk time onujayi)</h2>
+    <div id="leaderboard"></div>
+  </section>
+  <section class="card">
+    <h2>📞 Call log</h2>
+    <div class="row" style="margin-bottom:10px">
+      <select id="staffFilter" style="max-width:280px"></select>
+      <span class="muted" id="callCount"></span>
+    </div>
+    <div style="overflow-x:auto"><table>
+      <thead><tr><th>Staff</th><th>Number</th><th class="hide-sm">Name</th><th>Type</th><th>Time</th><th>Duration</th></tr></thead>
+      <tbody id="calls"></tbody>
+    </table></div>
+  </section>
+  <section class="card">
+    <h2>⬆ Import — app theke export kora JSON</h2>
+    <p class="muted">CallProof app e "Export JSON" diye paowa file ba paste kora JSON ekhane din. Dashboard shei data diye abar sajbe.</p>
+    <input type="file" id="fileInput" accept=".json,application/json,text/plain">
+    <p></p>
+    <textarea id="pasteBox" placeholder='{"device":"...","calls":[...]}'></textarea>
+    <p></p>
+    <div class="row">
+      <button class="green" id="importBtn">Import korun</button>
+      <button id="serverBtn">Server theke abar load / reload from server</button>
+      <button id="demoBtn">Demo data firiye anun</button>
+      <span class="muted" id="importMsg"></span>
+    </div>
+  </section>
+</main>
+<script>
+// ---- pure logic (same as tests/logic.js, inlined so this file is self-contained) ----
+function normalizeNumber(n){return String(n||"").replace(/[^\d+]/g,"").replace(/^\+880/,"0").replace(/^880(?=1)/,"0");}
+function pendingCallbacks(calls){
+  const sorted=[...calls].sort((a,b)=>a.timestamp-b.timestamp);const pending=[];
+  for(const c of sorted){ if(c.type!=="missed")continue;
+    const num=normalizeNumber(c.number);
+    const back=sorted.some(o=>o.type==="outgoing"&&normalizeNumber(o.number)===num&&o.timestamp>c.timestamp);
+    if(!back)pending.push(c); }
+  return pending.sort((a,b)=>b.timestamp-a.timestamp);
+}
+function stats(calls){
+  const incoming=calls.filter(c=>c.type==="incoming").length;
+  const missed=calls.filter(c=>c.type==="missed").length;
+  const outgoing=calls.filter(c=>c.type==="outgoing").length;
+  const talkSec=calls.reduce((s,c)=>s+(c.durationSec||0),0);
+  const answerRate=incoming+missed>0?Math.round(100*incoming/(incoming+missed)):100;
+  return{total:calls.length,incoming,missed,outgoing,talkSec,answerRate};
+}
+function leaderboard(calls){
+  const by={};
+  for(const c of calls){const s=c.staff||"Unknown";
+    by[s]=by[s]||{staff:s,total:0,missed:0,outgoing:0,talkSec:0};
+    by[s].total++; if(c.type==="missed")by[s].missed++;
+    if(c.type==="outgoing")by[s].outgoing++; by[s].talkSec+=c.durationSec||0;}
+  return Object.values(by).sort((a,b)=>b.talkSec-a.talkSec||b.total-a.total);
+}
+function parseImport(text){
+  const data=JSON.parse(text);
+  const calls=Array.isArray(data)?data:data.calls;
+  if(!Array.isArray(calls))throw new Error("JSON e calls array nai");
+  const staff=(!Array.isArray(data)&&data.device)?data.device:"Imported";
+  return calls.map(c=>({staff:c.staff||staff,number:String(c.number||""),name:c.name||"",
+    type:c.type||"other",timestamp:Number(c.timestamp)||0,durationSec:Number(c.durationSec)||0}));
+}
+// ---- demo data: 5 staff, ajker diner realistic BD sales calls ----
+function demoData(){
+  const now=new Date(); now.setMinutes(0,0,0);
+  const at=(h,m)=>{const d=new Date(now);d.setHours(h,m,0,0);return d.getTime();};
+  const C=(staff,number,name,type,h,m,dur)=>({staff,number,name,type,timestamp:at(h,m),durationSec:dur});
+  return [
+    C("Rahim Uddin","01712345678","Dhaka Traders","incoming",9,5,320),
+    C("Rahim Uddin","01898765432","","missed",9,20,0),
+    C("Rahim Uddin","01898765432","","outgoing",9,26,145),
+    C("Rahim Uddin","01633334444","Nusrat Enterprise","outgoing",10,10,210),
+    C("Karim Sheikh","01911112222","Chattogram Mart","incoming",9,40,480),
+    C("Karim Sheikh","01555556666","","missed",10,5,0),
+    C("Karim Sheikh","01377778888","Sylhet Distribution","outgoing",11,0,95),
+    C("Fatema Begum","01799990000","Rajshahi Store","incoming",9,15,260),
+    C("Fatema Begum","01822223333","","missed",10,30,0),
+    C("Fatema Begum","01822223333","","outgoing",10,38,180),
+    C("Fatema Begum","01944445555","Khulna Bazar","incoming",12,5,150),
+    C("Ariful Islam","01666667777","","missed",9,50,0),
+    C("Ariful Islam","01788889999","Barisal Traders","outgoing",10,45,240),
+    C("Ariful Islam","01500001111","","rejected",11,20,0),
+    C("Sumon Das","01322224444","Cumilla Shop","incoming",10,0,390),
+    C("Sumon Das","01766668888","","missed",11,35,0),
+    C("Sumon Das","01833335555","Narayanganj Mart","outgoing",12,20,120)
+  ];
+}
+let calls=demoData();
+let mode="sample";           // "sample" (no server / public demo) or "live"
+let me=null;                 // {role, workspaceName, staffName} when connected
+let liveStaff=null;          // GET /api/staff result when live
+let selectedStaff="";
+const claimed=new Set();
+const $=id=>document.getElementById(id);
+const fmtTime=ts=>new Date(ts).toLocaleString("en-GB",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"});
+const fmtDur=s=>s>=60?Math.floor(s/60)+"m "+(s%60)+"s":s+"s";
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function render(){
+  const s=stats(calls);
+  $("stats").innerHTML=[
+    ["Calls today",s.total,""],["Answered (incoming)",s.incoming,"good"],
+    ["Missed",s.missed,"bad"],["Answer rate",s.answerRate+"%",s.answerRate>=80?"good":"bad"],
+    ["Talk time",fmtDur(s.talkSec),""]
+  ].map(([label,val,cls])=>`<div class="stat ${cls}"><b>${val}</b><span>${label}</span></div>`).join("");
+  const pending=pendingCallbacks(calls);
+  $("board").innerHTML=pending.length?`<table><thead><tr><th>Number</th><th class="hide-sm">Kar phone e missed</th><th>Time</th><th></th></tr></thead><tbody>${
+    pending.map(c=>{const key=c.number+"|"+c.timestamp;const isClaimed=claimed.has(key);
+      return `<tr><td><b>${esc(c.number)}</b>${c.name?" ("+esc(c.name)+")":""}</td><td class="hide-sm">${esc(c.staff)}</td>
+      <td>${fmtTime(c.timestamp)}</td>
+      <td><button ${isClaimed?"disabled":""} onclick="claim('${key}')">${isClaimed?"Claimed ✓":"Claim korun"}</button></td></tr>`;}).join("")
+  }</tbody></table>`:`<p class="muted">🎉 Kono pending callback nai. Shob missed call e callback hoyeche.</p>`;
+  $("leaderboard").innerHTML=`<table><thead><tr><th>#</th><th>Staff</th><th>Calls</th><th>Outgoing</th><th>Missed</th><th>Talk time</th></tr></thead><tbody>${
+    leaderboard(calls).map((r,i)=>`<tr><td>${i+1}</td><td><b>${esc(r.staff)}</b></td><td>${r.total}</td><td>${r.outgoing}</td><td>${r.missed}</td><td>${fmtDur(r.talkSec)}</td></tr>`).join("")
+  }</tbody></table>`;
+  renderStaffList();
+  const staffList=[...new Set(calls.map(c=>c.staff))].sort();
+  const cur=$("staffFilter").value;
+  $("staffFilter").innerHTML=`<option value="">Shob staff / All staff</option>`+
+    staffList.map(s=>`<option ${s===cur?"selected":""}>${esc(s)}</option>`).join("");
+  const filter=$("staffFilter").value;
+  const shown=calls.filter(c=>!filter||c.staff===filter).sort((a,b)=>b.timestamp-a.timestamp);
+  $("callCount").textContent=shown.length+" call";
+  $("calls").innerHTML=shown.map(c=>`<tr><td>${esc(c.staff)}</td><td>${esc(c.number)}</td>
+    <td class="hide-sm">${esc(c.name||"—")}</td>
+    <td><span class="tag ${esc(c.type)}">${esc(c.type)}</span></td>
+    <td>${fmtTime(c.timestamp)}</td><td>${fmtDur(c.durationSec)}</td></tr>`).join("");
+}
+function claim(key){claimed.add(key);render();}
+$("staffFilter").addEventListener("change",render);
+function doImport(text){
+  try{
+    const imported=parseImport(text);
+    if(!imported.length)throw new Error("kono call nai JSON e");
+    calls=imported;claimed.clear();render();
+    $("importMsg").textContent="✅ "+imported.length+" call import hoyeche.";
+  }catch(e){$("importMsg").textContent="❌ Import hoy nai: "+e.message;}
+}
+$("importBtn").addEventListener("click",()=>{
+  const f=$("fileInput").files[0];
+  if(f){f.text().then(doImport);}
+  else if($("pasteBox").value.trim()){doImport($("pasteBox").value);}
+  else{$("importMsg").textContent="Age file select korun ba JSON paste korun.";}
+});
+$("serverBtn").addEventListener("click",async()=>{
+  if(mode!=="live"){$("importMsg").textContent="Age workspace e connect korun — sample mode e server data nai. / Connect to a workspace first.";return;}
+  try{await loadLive();$("importMsg").textContent="✅ Server theke "+calls.length+" call load hoyeche.";}
+  catch(e){$("importMsg").textContent="❌ "+e.message;}
+});
+$("demoBtn").addEventListener("click",()=>{calls=demoData();claimed.clear();selectedStaff="";$("staffFilter").value="";render();$("importMsg").textContent="Demo data dekhano hocche.";});
+
+// ---- workspace / staff / invite / telegram (pilot) ----
+// Sample mode is the default and the fallback: on the public demo page or
+// with no server reachable, every fetch below fails soft and the sample
+// dashboard keeps working.
+function serverBase(){
+  const typed=$("serverUrl").value.trim().replace(/\/+$/,"");
+  if(typed)return typed;
+  if(location.protocol==="http:"||location.protocol==="https:")return location.origin;
+  return "";
+}
+function savedToken(){try{return localStorage.getItem("callproofToken")||"";}catch(e){return "";}}
+async function api(path,opts){
+  opts=opts||{};
+  const base=serverBase();
+  if(!base)throw new Error("Server URL din / enter the server URL");
+  const headers={"Content-Type":"application/json"};
+  const token=opts.token!==undefined?opts.token:savedToken();
+  if(token)headers["Authorization"]="Bearer "+token;
+  let r;
+  try{r=await fetch(base+path,{method:opts.method||"GET",headers,
+    body:opts.body?JSON.stringify(opts.body):undefined});}
+  catch(e){throw new Error("Server e pouchano jay nai / cannot reach the server ("+base+")");}
+  let data=null; try{data=await r.json();}catch(e){}
+  if(!r.ok)throw new Error((data&&data.error)||("Server error "+r.status));
+  return data;
+}
+function setMode(live){
+  mode=live?"live":"sample";
+  $("modeBadge").textContent=live
+    ?("live — "+(me?me.workspaceName:"workspace")+" ("+(me?me.role:"")+")")
+    :"sample data";
+  $("adminTools").style.display=(live&&me&&me.role==="admin")?"":"none";
+  $("disconnectBtn").style.display=live?"":"none";
+}
+async function loadLive(){
+  me=await api("/api/me");
+  const [serverCalls,staff]=await Promise.all([api("/api/calls"),api("/api/staff")]);
+  calls=parseImport(JSON.stringify(serverCalls));
+  liveStaff=staff;
+  claimed.clear();
+  setMode(true);
+  $("wsStatus").innerHTML="✅ Connected: <b>"+esc(me.workspaceName)+"</b> ("+esc(me.role)
+    +(me.staffName?" — "+esc(me.staffName):"")+") · "+calls.length+" call, "
+    +staff.length+" staff.";
+  if(me.role==="admin"){
+    try{const s=await api("/api/settings");
+      $("tgStatus").textContent=s.telegramConfigured?"— ✅ configured":"— ekhono set kora nai / not set yet";
+    }catch(e){}
+  }
+  render();
+}
+function renderStaffList(){
+  const rows=liveStaff&&mode==="live"
+    ?liveStaff.map(s=>({name:s.name,total:s.callCount,missed:s.missed,
+        last:s.lastCallAt?fmtTime(s.lastCallAt):"—"}))
+    :leaderboard(calls).map(r=>({name:r.staff,total:r.total,missed:r.missed,last:"—"}));
+  $("staffList").innerHTML=rows.length
+    ?`<table><thead><tr><th>Staff</th><th>Calls</th><th>Missed</th><th class="hide-sm">Last call</th></tr></thead><tbody>${
+      rows.map(r=>`<tr class="clickable" onclick="selectStaff('${esc(r.name).replace(/'/g,"\\'")}')">
+        <td><b>${esc(r.name)}</b>${selectedStaff===r.name?" ✓":""}</td>
+        <td>${r.total}</td><td>${r.missed}</td><td class="hide-sm">${r.last}</td></tr>`).join("")
+      }</tbody></table>`
+    :`<p class="muted">Ekhono kono staff join kore nai. Invite code baniye staff ke din. / No staff yet — create an invite code.</p>`;
+  if(selectedStaff){
+    const mine=calls.filter(c=>c.staff===selectedStaff);
+    const s=stats(mine);
+    $("staffDetail").innerHTML=`<p class="muted" style="margin-top:10px"><b>${esc(selectedStaff)}</b> — `
+      +s.total+" call · "+s.missed+" missed · answer rate "+s.answerRate+"% · talk "+fmtDur(s.talkSec)
+      +` &nbsp;<button onclick="selectStaff('')">Shobai ke dekhun / show all</button></p>`;
+  }else $("staffDetail").innerHTML="";
+}
+function selectStaff(name){
+  selectedStaff=name;
+  $("staffFilter").value=name;
+  render();
+}
+$("createWsBtn").addEventListener("click",async()=>{
+  const name=$("wsName").value.trim();
+  if(!name){$("wsStatus").textContent="Business er naam din / enter the business name.";return;}
+  try{
+    const data=await api("/api/workspaces",{method:"POST",body:{name},token:""});
+    try{localStorage.setItem("callproofToken",data.adminToken);
+        localStorage.setItem("callproofServer",serverBase());}catch(e){}
+    $("adminTokenBox").innerHTML=`<p class="muted" style="margin-top:10px">⚠ Admin token — ekbar-i dekhano hocche, ekhoni save korun. Harale workspace e dhoka jabe na. / Shown once — save it now.</p>
+      <div class="tokenbox">${esc(data.adminToken)}</div>`;
+    await loadLive();
+  }catch(e){
+    $("wsStatus").textContent="❌ "+e.message+" — server cholche to? Sample data-i dekhano hocche. / Is the server running? Still showing sample data.";
+  }
+});
+$("connectBtn").addEventListener("click",async()=>{
+  const token=$("tokenInput").value.trim();
+  if(!token){$("wsStatus").textContent="Token paste korun / paste a token.";return;}
+  try{
+    const who=await api("/api/me",{token});
+    try{localStorage.setItem("callproofToken",token);
+        localStorage.setItem("callproofServer",serverBase());}catch(e){}
+    $("tokenInput").value="";
+    await loadLive();
+  }catch(e){
+    $("wsStatus").textContent="❌ Connect hoy nai: "+e.message+" Sample data-i dekhano hocche.";
+  }
+});
+$("disconnectBtn").addEventListener("click",()=>{
+  try{localStorage.removeItem("callproofToken");localStorage.removeItem("callproofServer");}catch(e){}
+  me=null;liveStaff=null;selectedStaff="";calls=demoData();claimed.clear();setMode(false);
+  $("wsStatus").textContent="Disconnect hoyeche. Sample data dekhano hocche. / Disconnected — sample data.";
+  render();
+});
+$("inviteBtn").addEventListener("click",async()=>{
+  const staffName=$("inviteName").value.trim();
+  if(!staffName){$("inviteBox").innerHTML='<p class="muted">Staff er naam din / enter the staff name.</p>';return;}
+  try{
+    const data=await api("/api/invites",{method:"POST",body:{staffName}});
+    $("inviteBox").innerHTML=`<p class="muted" style="margin-top:10px">${esc(data.staffName)} er invite code (ekbar use hoy):</p>
+      <div class="tokenbox" style="font-size:18px;text-align:center">${esc(data.code)}</div>`;
+    $("inviteName").value="";
+  }catch(e){$("inviteBox").innerHTML='<p class="muted">❌ '+esc(e.message)+"</p>";}
+});
+$("tgSaveBtn").addEventListener("click",async()=>{
+  const telegramBotToken=$("tgBotToken").value.trim();
+  const telegramChatId=$("tgChatId").value.trim();
+  if(!telegramBotToken||!telegramChatId){$("tgStatus").textContent="— bot token ar chat ID dutai lagbe";return;}
+  try{
+    const data=await api("/api/settings",{method:"POST",body:{telegramBotToken,telegramChatId}});
+    $("tgBotToken").value="";
+    $("tgStatus").textContent=data.telegramConfigured?"— ✅ configured, missed call e alert jabe":"— save hoy nai";
+  }catch(e){$("tgStatus").textContent="— ❌ "+e.message;}
+});
+// Restore a saved connection if there is one; otherwise sample mode, no fetch.
+(function(){
+  try{
+    const savedServer=localStorage.getItem("callproofServer");
+    if(savedServer&&savedServer!==location.origin)$("serverUrl").value=savedServer;
+  }catch(e){}
+  render();
+  if(savedToken()){
+    loadLive().catch(e=>{
+      setMode(false);
+      $("wsStatus").textContent="Saved token diye connect hoy nai ("+e.message+"). Sample data dekhano hocche.";
+    });
+  }
+})();
+</script>
+</body>
+</html>
