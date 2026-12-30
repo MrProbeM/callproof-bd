@@ -1,0 +1,454 @@
+package com.callproof.bd;
+
+import android.Manifest;
+import android.app.Activity;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.database.Cursor;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
+import android.os.Bundle;
+import android.os.PowerManager;
+import android.provider.CallLog;
+import android.provider.Settings;
+import android.telecom.PhoneAccount;
+import android.telecom.PhoneAccountHandle;
+import android.telecom.TelecomManager;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.RadioButton;
+import android.widget.RadioGroup;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+/**
+ * CallProof BD pilot — companion app. Does NOT replace the dialer.
+ * Reads the call log, filters to the user-selected office SIM account only,
+ * and syncs/exports that slice as JSON. Personal-SIM calls are never shown,
+ * exported or sent: the filter is applied at query time.
+ *
+ * Pilot additions: workspace join (server URL + invite code -> staff token),
+ * background sync (15-min periodic job + sync shortly after a call ends +
+ * boot re-arm, see SyncEngine), offline queue with retry, and battery /
+ * OEM autostart guidance so background sync survives aggressive ROMs.
+ */
+public class MainActivity extends Activity {
+
+    static final int NAVY = Color.parseColor("#0F2B46");
+    static final int CREAM = Color.parseColor("#FAF6EE");
+    static final int GREEN = Color.parseColor("#2E9E6B");
+    static final int RED = Color.parseColor("#C0392B");
+    static final int MUTED = Color.parseColor("#5A6B7A");
+    static final int REQ_PERMS = 42;
+
+    SharedPreferences prefs;
+    LinearLayout root;
+    TextView statusView, statsView, callsView, joinStatusView, bgStatusView;
+    RadioGroup simGroup;
+    EditText serverField, inviteField;
+    final List<SyncEngine.Call> currentCalls = new ArrayList<>();
+
+    @Override protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        prefs = getSharedPreferences(SyncEngine.PREFS, MODE_PRIVATE);
+        buildUi();
+        SyncEngine.schedulePeriodic(this);
+        refresh();
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (bgStatusView != null) refreshBackgroundStatus();
+    }
+
+    // ---------- UI ----------
+    LinearLayout col() {
+        LinearLayout l = new LinearLayout(this);
+        l.setOrientation(LinearLayout.VERTICAL);
+        l.setPadding(dp(16), dp(12), dp(16), dp(12));
+        return l;
+    }
+    int dp(int v) { return (int) (v * getResources().getDisplayMetrics().density); }
+
+    TextView text(String s, int sp, int color, boolean bold) {
+        TextView t = new TextView(this);
+        t.setText(s); t.setTextSize(sp); t.setTextColor(color);
+        if (bold) t.setTypeface(Typeface.DEFAULT_BOLD);
+        return t;
+    }
+    Button button(String s, int bg) {
+        Button btn = new Button(this);
+        btn.setText(s); btn.setTextColor(Color.WHITE); btn.setAllCaps(false);
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(bg); g.setCornerRadius(dp(10));
+        btn.setBackground(g);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(48));
+        p.setMargins(0, dp(6), 0, dp(6));
+        btn.setLayoutParams(p);
+        return btn;
+    }
+    View card(View child) {
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.VERTICAL);
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(Color.WHITE); g.setCornerRadius(dp(12));
+        g.setStroke(dp(1), Color.parseColor("#E4DCC8"));
+        c.setBackground(g);
+        c.setPadding(dp(14), dp(12), dp(14), dp(12));
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        p.setMargins(0, dp(6), 0, dp(6));
+        c.setLayoutParams(p);
+        c.addView(child);
+        return c;
+    }
+
+    void buildUi() {
+        ScrollView scroll = new ScrollView(this);
+        scroll.setBackgroundColor(CREAM);
+        root = col();
+        scroll.addView(root);
+        setContentView(scroll);
+
+        root.addView(text("CallProof BD", 26, NAVY, true));
+        root.addView(text("Office SIM call proof · অফিস SIM-এর কল প্রমাণ (pilot 0.2.0)", 13, MUTED, false));
+
+        LinearLayout privacy = col(); privacy.setPadding(0,0,0,0);
+        privacy.addView(text("🔒 Privacy / গোপনীয়তা", 15, NAVY, true));
+        privacy.addView(text(
+            "Sudhu apni je SIM ta \"office\" hishebe select korben, shei SIM er call e ekhane dekhabe ar sync hobe. "
+          + "Personal SIM er call pora, dekhano ba pathano — konotai hoy na.\n"
+          + "Only calls on the SIM you select as \"office\" are shown or sent. Personal-SIM calls are never read, shown or sent.",
+            13, MUTED, false));
+        root.addView(card(privacy));
+
+        statusView = text("", 13, NAVY, false);
+        root.addView(card(statusView));
+
+        Button permBtn = button("Permission din / Grant call-log permission", NAVY);
+        permBtn.setOnClickListener(v -> requestPerms());
+        root.addView(permBtn);
+
+        LinearLayout simBox = col(); simBox.setPadding(0,0,0,0);
+        simBox.addView(text("Office SIM select korun / Pick office SIM", 15, NAVY, true));
+        simGroup = new RadioGroup(this);
+        simBox.addView(simGroup);
+        root.addView(card(simBox));
+
+        statsView = text("", 15, NAVY, true);
+        root.addView(card(statsView));
+
+        // ---- workspace join + sync ----
+        LinearLayout syncBox = col(); syncBox.setPadding(0,0,0,0);
+        syncBox.addView(text("Workspace join + sync", 15, NAVY, true));
+        joinStatusView = text("", 13, MUTED, false);
+        syncBox.addView(joinStatusView);
+        serverField = new EditText(this);
+        serverField.setHint("Server URL, jemon https://sync.example.com");
+        serverField.setText(SyncEngine.serverUrl(this));
+        serverField.setSingleLine(true);
+        syncBox.addView(serverField);
+        inviteField = new EditText(this);
+        inviteField.setHint("Invite code (manager diben / from your manager)");
+        inviteField.setSingleLine(true);
+        syncBox.addView(inviteField);
+        Button joinBtn = button("Join korun / Join workspace", NAVY);
+        joinBtn.setOnClickListener(v -> joinWorkspace());
+        syncBox.addView(joinBtn);
+        Button syncBtn = button("Sync now / এখন sync করুন", GREEN);
+        syncBtn.setOnClickListener(v -> syncNow());
+        syncBox.addView(syncBtn);
+        Button exportBtn = button("Export JSON (share / copy)", NAVY);
+        exportBtn.setOnClickListener(v -> exportJson());
+        syncBox.addView(exportBtn);
+        Button refreshBtn = button("Refresh / আবার দেখুন", MUTED);
+        refreshBtn.setOnClickListener(v -> refresh());
+        syncBox.addView(refreshBtn);
+        root.addView(card(syncBox));
+
+        // ---- background sync reliability ----
+        LinearLayout bgBox = col(); bgBox.setPadding(0,0,0,0);
+        bgBox.addView(text("Background sync thik rakha / Keep background sync alive", 15, NAVY, true));
+        bgStatusView = text("", 13, MUTED, false);
+        bgBox.addView(bgStatusView);
+        Button batteryBtn = button("Battery restriction off korun / Allow unrestricted battery", NAVY);
+        batteryBtn.setOnClickListener(v -> requestBatteryExemption());
+        bgBox.addView(batteryBtn);
+        bgBox.addView(text(
+            "App ta proti 15 minute e nije nije sync kore, ar call shesh hole kichu second poreo sync kore. "
+          + "Kintu kichu phone (Xiaomi, Oppo, Vivo, Realme, Samsung) battery bachate background app bondho kore dey. "
+          + "Sync miss hole niche brand onujayi setting ta on korun:\n"
+          + "• Xiaomi/Redmi: Settings → Apps → CallProof BD → Autostart ON; Battery saver → No restrictions.\n"
+          + "• Oppo/Realme: Settings → Battery → CallProof BD → Allow background activity; App management → Autostart ON.\n"
+          + "• Vivo: Settings → Battery → Background power consumption → CallProof BD allow; iManager → Autostart ON.\n"
+          + "• Samsung: Settings → Battery → Background usage limits → Never sleeping apps → CallProof BD add korun.\n"
+          + "• Shob phone: Recent apps e CallProof BD lock kore rakhle bhalo hoy.\n\n"
+          + "The app syncs by itself every 15 minutes and shortly after a call ends. Some phones "
+          + "(Xiaomi, Oppo, Vivo, Realme, Samsung) kill background apps to save battery. If syncs are "
+          + "missed, turn on Autostart / unrestricted battery for CallProof BD in the settings above, "
+          + "and lock the app in Recent apps.",
+            13, MUTED, false));
+        root.addView(card(bgBox));
+
+        LinearLayout callsBox = col(); callsBox.setPadding(0,0,0,0);
+        callsBox.addView(text("Last 50 office-SIM calls / শেষ ৫০টি অফিস কল", 15, NAVY, true));
+        callsView = text("", 13, Color.parseColor("#22303C"), false);
+        callsView.setTypeface(Typeface.MONOSPACE);
+        callsBox.addView(callsView);
+        root.addView(card(callsBox));
+    }
+
+    // ---------- Permissions ----------
+    boolean hasPerms() { return SyncEngine.hasPerms(this); }
+    void requestPerms() {
+        requestPermissions(new String[]{
+            Manifest.permission.READ_CALL_LOG,
+            Manifest.permission.READ_PHONE_STATE}, REQ_PERMS);
+    }
+    @Override public void onRequestPermissionsResult(int code, String[] p, int[] r) {
+        super.onRequestPermissionsResult(code, p, r);
+        refresh();
+    }
+
+    // ---------- Battery exemption ----------
+    boolean batteryExempt() {
+        PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
+        return pm != null && pm.isIgnoringBatteryOptimizations(getPackageName());
+    }
+    void requestBatteryExemption() {
+        if (batteryExempt()) {
+            toast("Battery restriction agei off ache / already unrestricted");
+            return;
+        }
+        try {
+            Intent i = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                    Uri.parse("package:" + getPackageName()));
+            startActivity(i);
+        } catch (Exception e) {
+            try {
+                startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
+            } catch (Exception ignored) {
+                toast("Settings theke battery restriction off korun / turn it off in Settings");
+            }
+        }
+    }
+    void refreshBackgroundStatus() {
+        long lastSyncAt = prefs.getLong("lastSyncAt", 0);
+        String last = lastSyncAt > 0
+                ? new SimpleDateFormat("dd MMM hh:mm a", Locale.US).format(new Date(lastSyncAt))
+                : "ekhono hoy nai / never";
+        int queued = SyncEngine.queueCount(this);
+        bgStatusView.setText(
+            (batteryExempt()
+                ? "✅ Battery restriction off ache. / Battery unrestricted."
+                : "⚠ Battery restriction on ache — background sync deri hote pare. Nicher button diye off korun."
+                  + " / Battery restricted — background sync may be delayed. Use the button below.")
+            + "\nLast sync: " + last
+            + (queued > 0 ? "\n⏳ Offline queue: " + queued + " batch pending." : ""));
+    }
+
+    // ---------- Data ----------
+    /** accountId -> human label, from TelecomManager + distinct ids in call log. */
+    Map<String, String> discoverAccounts() {
+        Map<String, String> map = new LinkedHashMap<>();
+        try {
+            TelecomManager tm = (TelecomManager) getSystemService(Context.TELECOM_SERVICE);
+            if (tm != null) {
+                for (PhoneAccountHandle h : tm.getCallCapablePhoneAccounts()) {
+                    PhoneAccount acc = tm.getPhoneAccount(h);
+                    String label = acc != null && acc.getLabel() != null
+                            ? acc.getLabel().toString() : h.getId();
+                    map.put(h.getId(), label);
+                }
+            }
+        } catch (SecurityException ignored) { }
+        if (hasPerms()) {
+            try (Cursor c = getContentResolver().query(CallLog.Calls.CONTENT_URI,
+                    new String[]{CallLog.Calls.PHONE_ACCOUNT_ID}, null, null,
+                    CallLog.Calls.DATE + " DESC")) {
+                if (c != null) {
+                    int idx = c.getColumnIndex(CallLog.Calls.PHONE_ACCOUNT_ID);
+                    int scanned = 0;
+                    while (c.moveToNext() && scanned++ < 500) {
+                        String id = idx >= 0 ? c.getString(idx) : null;
+                        if (id != null && !id.isEmpty() && !map.containsKey(id))
+                            map.put(id, "SIM account …" + SyncEngine.tail(id));
+                    }
+                }
+            } catch (SecurityException ignored) { }
+        }
+        return map;
+    }
+
+    String officeAccount() { return prefs.getString("officeAccount", null); }
+
+    void refresh() {
+        refreshJoinStatus();
+        refreshBackgroundStatus();
+        if (!hasPerms()) {
+            statusView.setText("⚠ Permission ekhono dewa hoy nai. Uporer button e tap kore call-log permission din.\n"
+                + "Permission not granted yet — tap the button above.");
+            statsView.setText("—");
+            callsView.setText("");
+            return;
+        }
+        Map<String, String> accounts = discoverAccounts();
+        String selected = officeAccount();
+        simGroup.removeAllViews();
+        if (accounts.isEmpty()) {
+            TextView t = text("Kono SIM account pawa jay nai. Ekta call kore Refresh din.\nNo SIM account found yet — make one call, then Refresh.", 13, RED, false);
+            simGroup.addView(t);
+        }
+        for (Map.Entry<String, String> e : accounts.entrySet()) {
+            RadioButton rb = new RadioButton(this);
+            rb.setText(e.getValue() + "  (…" + SyncEngine.tail(e.getKey()) + ")");
+            rb.setTextColor(NAVY);
+            rb.setChecked(e.getKey().equals(selected));
+            final String id = e.getKey();
+            rb.setOnClickListener(v -> {
+                prefs.edit().putString("officeAccount", id).apply();
+                refresh();
+            });
+            simGroup.addView(rb);
+        }
+        if (selected == null) {
+            statusView.setText("Office SIM select korun — tarpor call dekhabe.\nPick your office SIM above to see its calls.");
+            statsView.setText("—");
+            callsView.setText("");
+            currentCalls.clear();
+            return;
+        }
+        currentCalls.clear();
+        currentCalls.addAll(SyncEngine.loadCalls(this, selected, 0, 50));
+        int missed = 0, talk = 0;
+        for (SyncEngine.Call c : currentCalls) {
+            if (c.type.equals("missed")) missed++;
+            talk += c.durationSec;
+        }
+        statusView.setText("✅ Office SIM selected. Personal SIM track hocche na.\nOffice SIM selected. Personal SIM is not tracked."
+            + pendingNote());
+        statsView.setText("Total " + currentCalls.size() + "  ·  Missed " + missed
+            + "  ·  Talk " + (talk / 60) + "m " + (talk % 60) + "s");
+        SimpleDateFormat fmt = new SimpleDateFormat("dd MMM hh:mm a", Locale.US);
+        StringBuilder sb = new StringBuilder();
+        for (SyncEngine.Call c : currentCalls) {
+            String icon = c.type.equals("missed") ? "🔴" : c.type.equals("outgoing") ? "↗" : c.type.equals("incoming") ? "↙" : "•";
+            sb.append(icon).append(' ').append(c.number);
+            if (!c.name.isEmpty()) sb.append(" (").append(c.name).append(')');
+            sb.append('\n').append("   ").append(c.type).append(" · ")
+              .append(fmt.format(new Date(c.timestamp)))
+              .append(" · ").append(c.durationSec).append("s\n");
+        }
+        callsView.setText(currentCalls.isEmpty()
+            ? "Ei SIM e kono call log nai.\nNo calls logged on this SIM yet." : sb.toString());
+    }
+
+    String pendingNote() {
+        int queued = SyncEngine.queueCount(this);
+        return queued > 0
+            ? "\n⏳ " + queued + " batch offline queue te ache. Sync now dile pathabe."
+            : "";
+    }
+
+    void refreshJoinStatus() {
+        String staffName = prefs.getString("staffName", "");
+        if (SyncEngine.isJoined(this)) {
+            joinStatusView.setText("✅ Workspace e join kora ache"
+                + (staffName.isEmpty() ? "" : " — " + staffName)
+                + ".\nJoined. Background sync on (15 min + call shesh hole).");
+        } else {
+            joinStatusView.setText("Manager er dewa server URL ar invite code diye join korun. "
+                + "Join na korle sync hobe na (export tokhono cholbe).\n"
+                + "Join with the server URL and invite code from your manager. "
+                + "Without joining, sync is off (export still works).");
+        }
+    }
+
+    // ---------- Join / sync / export ----------
+    void joinWorkspace() {
+        final String base = SyncEngine.normalizeBase(serverField.getText().toString());
+        final String code = inviteField.getText().toString().trim();
+        if (base.isEmpty()) { toast("Server URL din / enter the server URL"); return; }
+        if (code.isEmpty()) { toast("Invite code din / enter the invite code"); return; }
+        toast("Join hocche… / joining…");
+        new Thread(() -> {
+            String body = SyncEngine.postJsonForBody(base + "/api/join", null,
+                    "{\"code\":\"" + SyncEngine.esc(code) + "\"}");
+            String token = SyncEngine.jsonString(body, "staffToken");
+            String workspaceId = SyncEngine.jsonString(body, "workspaceId");
+            String staffName = SyncEngine.jsonString(body, "staffName");
+            runOnUiThread(() -> {
+                if (token == null || token.isEmpty()) {
+                    toast("❌ Join hoy nai — URL/code check korun / join failed, check URL and code");
+                    return;
+                }
+                prefs.edit()
+                        .putString("serverUrl", base)
+                        .putString("staffToken", token)
+                        .putString("workspaceId", workspaceId == null ? "" : workspaceId)
+                        .putString("staffName", staffName == null ? "" : staffName)
+                        .apply();
+                inviteField.setText("");
+                SyncEngine.schedulePeriodic(this);
+                toast("✅ Join hoyeche / joined" + (staffName == null ? "" : " — " + staffName));
+                refresh();
+                syncNow();
+            });
+        }).start();
+    }
+
+    void syncNow() {
+        final String base = SyncEngine.normalizeBase(serverField.getText().toString());
+        if (!base.isEmpty()) prefs.edit().putString("serverUrl", base).apply();
+        if (SyncEngine.serverUrl(this).isEmpty()) {
+            toast("Server URL din / enter the server URL first");
+            return;
+        }
+        if (!SyncEngine.isJoined(this)) {
+            toast("Age workspace e join korun / join the workspace first");
+            return;
+        }
+        toast("Sync hocche… / syncing…");
+        new Thread(() -> {
+            SyncEngine.Result r = SyncEngine.sync(getApplicationContext());
+            runOnUiThread(() -> {
+                toast((r.ok ? "✅ " : "⚠ ") + r.message);
+                refresh();
+            });
+        }).start();
+    }
+
+    void exportJson() {
+        if (currentCalls.isEmpty()) { toast("Export korar moto call nai / nothing to export"); return; }
+        String json = SyncEngine.payloadJson(this, officeAccount(), currentCalls);
+        ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+        if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("callproof", json));
+        Intent send = new Intent(Intent.ACTION_SEND);
+        send.setType("text/plain");
+        send.putExtra(Intent.EXTRA_SUBJECT, "CallProof BD export");
+        send.putExtra(Intent.EXTRA_TEXT, json);
+        startActivity(Intent.createChooser(send, "Export JSON"));
+        toast("JSON clipboard eo copy hoyeche / also copied to clipboard");
+    }
+
+    void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_LONG).show(); }
+}
