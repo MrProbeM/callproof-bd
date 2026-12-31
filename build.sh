@@ -7,7 +7,7 @@ cd "$(dirname "$0")"
 
 JAVA_HOME="${JAVA_HOME:-$HOME/workspace/tools/jdk17}"
 ANDROID_HOME="${ANDROID_HOME:-$HOME/workspace/tools/android-sdk}"
-[ -d "$ANDROID_HOME/build-tools" ] || ANDROID_HOME="/usr/local/lib/android/sdk"; BT="$ANDROID_HOME/build-tools/34.0.0"
+BT="$ANDROID_HOME/build-tools/34.0.0"
 ANDROID_JAR="$ANDROID_HOME/platforms/android-34/android.jar"
 export JAVA_HOME ANDROID_HOME
 export PATH="$JAVA_HOME/bin:$PATH"
@@ -22,7 +22,7 @@ echo "== aapt2 compile + link =="
   -I "$ANDROID_JAR" \
   --manifest app/AndroidManifest.xml \
   --min-sdk-version 26 --target-sdk-version 34 \
-  --version-code 3 --version-name "0.3.0" \
+  --version-code 4 --version-name "0.3.1" \
   "$OUT/res.zip"
 
 echo "== javac =="
@@ -60,7 +60,7 @@ fi
   --key-pass pass:android --out callproof-pilot.apk "$OUT/aligned.apk"
 
 echo "== verify =="
-"$BT/apksigner" verify --verbose callproof-pilot.apk | sed -n '1,5p'
-"$BT/aapt2" dump badging callproof-pilot.apk | sed -n '1,8p'
+"$BT/apksigner" verify --verbose callproof-pilot.apk | sed -n "1,5p"
+"$BT/aapt2" dump badging callproof-pilot.apk | sed -n "1,8p"
 ls -lh callproof-pilot.apk
 echo "OK: callproof-pilot.apk"

@@ -79,10 +79,40 @@ public class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        // Record any crash so the next launch can show it on screen
+        // instead of dying silently (pilot phones have no logcat access).
+        final Thread.UncaughtExceptionHandler prev =
+                Thread.getDefaultUncaughtExceptionHandler();
+        Thread.setDefaultUncaughtExceptionHandler((thread, err) -> {
+            try {
+                getSharedPreferences(SyncEngine.PREFS, MODE_PRIVATE).edit()
+                        .putString("lastCrash", err.getClass().getSimpleName()
+                                + ": " + String.valueOf(err.getMessage())).apply();
+            } catch (Throwable ignored) { }
+            if (prev != null) prev.uncaughtException(thread, err);
+        });
         prefs = getSharedPreferences(SyncEngine.PREFS, MODE_PRIVATE);
-        buildUi();
-        SyncEngine.schedulePeriodic(this);
+        try {
+            buildUi();
+        } catch (Throwable t) {
+            // Last-resort UI: never crash at launch without a message.
+            TextView tv = new TextView(this);
+            tv.setText("CallProof BD khulte problem hocche. Screenshot pathan.\n"
+                    + "Could not start. Please screenshot this:\n"
+                    + t.getClass().getSimpleName() + ": " + t.getMessage());
+            tv.setPadding(dp(24), dp(24), dp(24), dp(24));
+            setContentView(tv);
+            return;
+        }
+        try { SyncEngine.schedulePeriodic(this); } catch (Throwable ignored) { }
         refresh();
+        String lastCrash = prefs.getString("lastCrash", "");
+        if (lastCrash != null && !lastCrash.isEmpty() && statusView != null) {
+            statusView.setText("⚠ Ager bar app bondho hoyechilo / last crash: "
+                    + lastCrash + "\nEi screenshot ta pathale fix kora jabe."
+                    + "\n" + statusView.getText());
+            prefs.edit().remove("lastCrash").apply();
+        }
     }
 
     @Override protected void onResume() {
@@ -193,7 +223,7 @@ public class MainActivity extends Activity {
         header.addView(text("CallProof BD", 27, Color.WHITE, true));
         header.addView(text("Office SIM call proof · অফিস SIM-এর কল প্রমাণ", 14,
                 Color.parseColor("#C9D6E2"), false));
-        header.addView(text("Pilot 0.3.0 · missed call jeno hariye na jay", 12,
+        header.addView(text("Pilot 0.3.1 · missed call jeno hariye na jay", 12,
                 Color.parseColor("#8FB3CC"), false));
         root.addView(header);
 
@@ -321,6 +351,7 @@ public class MainActivity extends Activity {
         }
     }
     void refreshBackgroundStatus() {
+        if (bgStatusView == null || prefs == null) return;
         long lastSyncAt = prefs.getLong("lastSyncAt", 0);
         String last = lastSyncAt > 0
                 ? new SimpleDateFormat("dd MMM hh:mm a", Locale.US).format(new Date(lastSyncAt))
@@ -342,14 +373,18 @@ public class MainActivity extends Activity {
         try {
             TelecomManager tm = (TelecomManager) getSystemService(Context.TELECOM_SERVICE);
             if (tm != null) {
-                for (PhoneAccountHandle h : tm.getCallCapablePhoneAccounts()) {
-                    PhoneAccount acc = tm.getPhoneAccount(h);
+                java.util.List<PhoneAccountHandle> handles =
+                        tm.getCallCapablePhoneAccounts();
+                if (handles != null) for (PhoneAccountHandle h : handles) {
+                    if (h == null || h.getId() == null) continue;
+                    PhoneAccount acc = null;
+                    try { acc = tm.getPhoneAccount(h); } catch (Throwable ignored) { }
                     String label = acc != null && acc.getLabel() != null
                             ? acc.getLabel().toString() : h.getId();
                     map.put(h.getId(), label);
                 }
             }
-        } catch (SecurityException ignored) { }
+        } catch (Throwable ignored) { }
         if (hasPerms()) {
             try (Cursor c = getContentResolver().query(CallLog.Calls.CONTENT_URI,
                     new String[]{CallLog.Calls.PHONE_ACCOUNT_ID}, null, null,
@@ -363,7 +398,7 @@ public class MainActivity extends Activity {
                             map.put(id, "SIM account …" + SyncEngine.tail(id));
                     }
                 }
-            } catch (SecurityException ignored) { }
+            } catch (Throwable ignored) { }
         }
         return map;
     }
@@ -371,6 +406,18 @@ public class MainActivity extends Activity {
     String officeAccount() { return prefs.getString("officeAccount", null); }
 
     void refresh() {
+        try { refreshInner(); }
+        catch (Throwable t) {
+            if (statusView != null) statusView.setText(
+                "⚠ Data porte problem hocche, app bondho hobe na. Screenshot pathan.\n"
+                + "Could not load data (app stays open). Please screenshot:\n"
+                + t.getClass().getSimpleName() + ": " + t.getMessage());
+            setStats(0, 0, 0);
+            showEmptyCalls("Data load hoy nai / data did not load.");
+        }
+    }
+
+    void refreshInner() {
         refreshJoinStatus();
         refreshBackgroundStatus();
         if (!hasPerms()) {
@@ -410,7 +457,7 @@ public class MainActivity extends Activity {
         currentCalls.addAll(SyncEngine.loadCalls(this, selected, 0, 50));
         int missed = 0, talk = 0;
         for (SyncEngine.Call c : currentCalls) {
-            if (c.type.equals("missed")) missed++;
+            if ("missed".equals(c.type)) missed++;
             talk += c.durationSec;
         }
         statusView.setText("✅ Office SIM selected. Personal SIM track hocche na.\nOffice SIM selected. Personal SIM is not tracked."
@@ -433,6 +480,7 @@ public class MainActivity extends Activity {
         callsList.addView(t);
     }
     void renderCallRows() {
+        if (callsList == null) return;
         callsList.removeAllViews();
         if (currentCalls.isEmpty()) {
             showEmptyCalls("Ei SIM e kono call log nai.\nNo calls logged on this SIM yet.");
@@ -460,13 +508,14 @@ public class MainActivity extends Activity {
             num.setLayoutParams(new LinearLayout.LayoutParams(0,
                     ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             top.addView(num);
-            int fg = c.type.equals("missed") ? RED
-                    : c.type.equals("incoming") ? GREEN
-                    : c.type.equals("outgoing") ? NAVY : AMBER;
-            int bg = c.type.equals("missed") ? RED_BG
-                    : c.type.equals("incoming") ? GREEN_BG
-                    : c.type.equals("outgoing") ? GRAY_BG : AMBER_BG;
-            TextView chip = text(c.type, 12, fg, true);
+            String type = c.type == null ? "other" : c.type;
+            int fg = type.equals("missed") ? RED
+                    : type.equals("incoming") ? GREEN
+                    : type.equals("outgoing") ? NAVY : AMBER;
+            int bg = type.equals("missed") ? RED_BG
+                    : type.equals("incoming") ? GREEN_BG
+                    : type.equals("outgoing") ? GRAY_BG : AMBER_BG;
+            TextView chip = text(type, 12, fg, true);
             GradientDrawable cg = new GradientDrawable();
             cg.setColor(bg); cg.setCornerRadius(dp(999));
             chip.setBackground(cg);
@@ -490,6 +539,7 @@ public class MainActivity extends Activity {
     }
 
     void refreshJoinStatus() {
+        if (joinStatusView == null || prefs == null) return;
         String staffName = prefs.getString("staffName", "");
         if (SyncEngine.isJoined(this)) {
             joinStatusView.setText("✅ Workspace e join kora ache"

@@ -109,6 +109,9 @@ final class SyncEngine {
     // ---------- scheduling ----------
     /** 15-minute periodic job (Android's minimum period). Persisted across reboot. */
     static void schedulePeriodic(Context ctx) {
+        try { schedulePeriodicInner(ctx); } catch (Throwable ignored) { }
+    }
+    private static void schedulePeriodicInner(Context ctx) {
         JobScheduler js = (JobScheduler) ctx.getSystemService(Context.JOB_SCHEDULER_SERVICE);
         if (js == null) return;
         JobInfo job = new JobInfo.Builder(JOB_PERIODIC,
@@ -122,6 +125,9 @@ final class SyncEngine {
 
     /** One-off sync shortly after a call ends (call log needs a moment to settle). */
     static void scheduleAfterCall(Context ctx) {
+        try { scheduleAfterCallInner(ctx); } catch (Throwable ignored) { }
+    }
+    private static void scheduleAfterCallInner(Context ctx) {
         JobScheduler js = (JobScheduler) ctx.getSystemService(Context.JOB_SCHEDULER_SERVICE);
         if (js == null) return;
         JobInfo job = new JobInfo.Builder(JOB_AFTER_CALL,
@@ -156,7 +162,7 @@ final class SyncEngine {
                 call.account = nz(c.getString(5));
                 out.add(call);
             }
-        } catch (SecurityException ignored) { }
+        } catch (Throwable ignored) { }
         return out;
     }
 
@@ -180,7 +186,7 @@ final class SyncEngine {
         return Build.MANUFACTURER + " " + Build.MODEL
                 + " (" + (id == null ? "unknown" : tail(id)) + ")";
     }
-    static String tail(String s) { return s.length() > 6 ? s.substring(s.length() - 6) : s; }
+    static String tail(String s) { if (s == null) return ""; return s.length() > 6 ? s.substring(s.length() - 6) : s; }
 
     static String esc(String s) {
         return nz(s).replace("\\", "\\\\").replace("\"", "\\\"")
@@ -350,6 +356,13 @@ final class SyncEngine {
      * last-synced timestamp. Safe to call from any thread; serialized.
      */
     static Result sync(Context ctx) {
+        try { return syncInner(ctx); }
+        catch (Throwable t) {
+            return new Result(false, 0, 0,
+                    "Sync error: " + t.getClass().getSimpleName());
+        }
+    }
+    private static Result syncInner(Context ctx) {
         synchronized (LOCK) {
             SharedPreferences p = prefs(ctx);
             String base = serverUrl(ctx);

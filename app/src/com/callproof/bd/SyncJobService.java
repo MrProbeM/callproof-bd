@@ -12,9 +12,12 @@ public class SyncJobService extends JobService {
 
     @Override public boolean onStartJob(final JobParameters params) {
         new Thread(() -> {
-            SyncEngine.Result r = SyncEngine.sync(getApplicationContext());
-            // Ask for a retry only when something is still queued.
-            jobFinished(params, !r.ok && r.queued > 0);
+            boolean retry = false;
+            try {
+                SyncEngine.Result r = SyncEngine.sync(getApplicationContext());
+                retry = !r.ok && r.queued > 0;
+            } catch (Throwable ignored) { }
+            try { jobFinished(params, retry); } catch (Throwable ignored) { }
         }).start();
         return true; // work continues on the thread above
     }

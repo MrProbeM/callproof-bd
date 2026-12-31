@@ -52,7 +52,7 @@ For testing without sending anything, run the server with `TELEGRAM_DRY_RUN=1` �
 - `index.html` — self-contained manager dashboard, no external dependencies. Sample mode by default, workspace setup, staff list + per-staff view, invite generation, Telegram settings, JSON import, callback board with claim state, staff filter, leaderboard.
 - `server.js` — zero-dependency Node server: workspaces, invites, token auth, workspace-scoped calls/staff, Telegram alerts, and it serves the dashboard. Data lives in `data.json` next to it.
 - `tests/` — logic tests (callback detection, stats, leaderboard, dedupe, import parsing) plus server tests (workspace/invite/auth scoping, per-workspace dedupe, Telegram message format and dry-run).
-- `callproof-pilot.apk` — signed pilot build, version 0.3.0, install directly (sideload, not on Google Play).
+- `callproof-pilot.apk` — signed pilot build, version 0.3.1, install directly (sideload, not on Google Play).
 
 ## Run it
 
