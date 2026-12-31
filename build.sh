@@ -7,7 +7,7 @@ cd "$(dirname "$0")"
 
 JAVA_HOME="${JAVA_HOME:-$HOME/workspace/tools/jdk17}"
 ANDROID_HOME="${ANDROID_HOME:-$HOME/workspace/tools/android-sdk}"
-BT="$ANDROID_HOME/build-tools/34.0.0"
+[ -d "$ANDROID_HOME/build-tools" ] || ANDROID_HOME="/usr/local/lib/android/sdk"; BT="$ANDROID_HOME/build-tools/34.0.0"
 ANDROID_JAR="$ANDROID_HOME/platforms/android-34/android.jar"
 export JAVA_HOME ANDROID_HOME
 export PATH="$JAVA_HOME/bin:$PATH"
