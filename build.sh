@@ -60,7 +60,7 @@ fi
   --key-pass pass:android --out callproof-pilot.apk "$OUT/aligned.apk"
 
 echo "== verify =="
-"$BT/apksigner" verify --verbose callproof-pilot.apk | head -5
-"$BT/aapt2" dump badging callproof-pilot.apk | head -8
+"$BT/apksigner" verify --verbose callproof-pilot.apk | sed -n '1,5p'
+"$BT/aapt2" dump badging callproof-pilot.apk | sed -n '1,8p'
 ls -lh callproof-pilot.apk
 echo "OK: callproof-pilot.apk"
