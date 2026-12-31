@@ -5,7 +5,8 @@ const assert = require("assert");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const { createServer, sha256, normalizeCode, telegramMessage } = require("../server.js");
+const { createServer, sha256, normalizeCode, telegramMessage,
+  normalizePhone, autoReplyText } = require("../server.js");
 
 let n = 0;
 const eq = (a, b, msg) => { assert.deepStrictEqual(a, b, msg); n++; };
@@ -159,6 +160,303 @@ async function main() {
     eq(logs.filter(l => l.includes("[telegram dry-run]")).length, 1);
     ok((await call("GET", "/api/calls", undefined, admin2)).data
       .every(c => c.staff === "Karim Sheikh"), "workspace 2 staff only");
+
+    // ================= extended business APIs =================
+    // pure helpers for the new areas
+    eq(normalizePhone("+8801712345678"), "01712345678");
+    eq(normalizePhone("880 1712-345678"), "01712345678");
+    ok(autoReplyText("dam koto?").includes("Price"), "auto-reply price rule");
+    ok(autoReplyText("assalamu alaikum").includes("Assalamu"), "auto-reply greeting rule");
+
+    // ---- CRM contacts: CRUD + search + caller-ID lookup ----
+    eq((await call("GET", "/api/contacts")).status, 401);
+    eq((await call("POST", "/api/contacts", {}, admin1)).status, 400);
+    const contact = await call("POST", "/api/contacts",
+      { name: "Dhaka Traders", phone: "+8801712345678", company: "DT Ltd", tags: ["vip"] }, staff1);
+    eq(contact.status, 201);
+    eq(contact.data.phoneNormalized, "01712345678");
+    const contactId = contact.data.id;
+    await call("POST", "/api/contacts", { name: "Karim Store", phone: "01898765432" }, admin1);
+    eq((await call("GET", "/api/contacts", undefined, admin1)).data.length, 2);
+    eq((await call("GET", "/api/contacts?q=karim", undefined, admin1)).data.length, 1);
+    eq((await call("GET", "/api/contacts?q=0171234", undefined, staff1)).data.length, 1);
+    eq((await call("GET", "/api/contacts?q=nomatch", undefined, admin1)).data.length, 0);
+    const lookup = await call("GET", "/api/contacts/lookup?phone=01712345678", undefined, staff1);
+    eq(lookup.data.found, true);
+    eq(lookup.data.contact.name, "Dhaka Traders");
+    eq(lookup.data.blacklisted, false);
+    eq((await call("GET", "/api/caller-id?phone=01999999999", undefined, admin1)).data.found, false);
+    eq((await call("GET", "/api/contacts/lookup", undefined, admin1)).status, 400);
+    const upd = await call("PATCH", "/api/contacts/" + contactId, { notes: "regular buyer" }, staff1);
+    eq(upd.data.notes, "regular buyer");
+    eq(upd.data.name, "Dhaka Traders"); // untouched fields survive a patch
+    // workspace isolation: ws2 sees none of ws1's contacts, cannot fetch by id
+    eq((await call("GET", "/api/contacts", undefined, admin2)).data.length, 0);
+    eq((await call("GET", "/api/contacts/" + contactId, undefined, admin2)).status, 404);
+    eq((await call("DELETE", "/api/contacts/" + contactId, undefined, admin2)).status, 404);
+
+    // ---- Pipeline deals: CRUD + stage move ----
+    eq((await call("POST", "/api/deals", { title: "Bulk order", stage: "bogus" }, admin1)).status, 400);
+    const deal = await call("POST", "/api/deals",
+      { title: "Bulk order", contactId, value: 50000 }, staff1);
+    eq(deal.status, 201);
+    eq(deal.data.stage, "lead");
+    eq(deal.data.currency, "BDT");
+    const moved = await call("POST", `/api/deals/${deal.data.id}/move`, { stage: "proposal" }, staff1);
+    eq(moved.data.stage, "proposal");
+    eq(moved.data.stageHistory.length, 2);
+    eq((await call("POST", `/api/deals/${deal.data.id}/move`, { stage: "nope" }, admin1)).status, 400);
+    eq((await call("GET", "/api/deals?stage=proposal", undefined, admin1)).data.length, 1);
+    eq((await call("GET", "/api/deals?stage=won", undefined, admin1)).data.length, 0);
+    eq((await call("GET", "/api/deals", undefined, admin2)).data.length, 0);
+    eq((await call("POST", `/api/deals/${deal.data.id}/move`, { stage: "won" }, admin2)).status, 404);
+    eq((await call("PATCH", "/api/deals/" + deal.data.id, { value: 60000 }, admin1)).data.value, 60000);
+
+    // ---- Expenses / income + summary ----
+    eq((await call("POST", "/api/finance", { type: "expense", amount: 0 }, admin1)).status, 400);
+    eq((await call("POST", "/api/finance", { type: "other", amount: 5 }, admin1)).status, 400);
+    await call("POST", "/api/finance", { type: "income", amount: 10000, category: "sales" }, staff1);
+    await call("POST", "/api/finance", { type: "expense", amount: 3000, category: "fuel" }, staff1);
+    const fin = await call("POST", "/api/finance", { type: "expense", amount: 500, category: "fuel" }, admin1);
+    eq(fin.status, 201);
+    const summary = await call("GET", "/api/finance/summary", undefined, admin1);
+    eq(summary.data.income, 10000);
+    eq(summary.data.expense, 3500);
+    eq(summary.data.net, 6500);
+    eq(summary.data.byCategory.fuel.expense, 3500);
+    eq((await call("GET", "/api/finance?type=income", undefined, admin1)).data.length, 1);
+    eq((await call("GET", "/api/finance/summary", undefined, admin2)).data.net, 0);
+    eq((await call("DELETE", "/api/finance/" + fin.data.id, undefined, admin2)).status, 404);
+    eq((await call("GET", "/api/finance/summary", undefined, admin1)).data.expense, 3500);
+
+    // ---- Reminders + done ----
+    eq((await call("POST", "/api/reminders", {}, admin1)).status, 400);
+    const rem = await call("POST", "/api/reminders",
+      { title: "Call Dhaka Traders", contactId, dueAt: T + 3600000 }, staff1);
+    eq(rem.status, 201);
+    eq(rem.data.status, "pending");
+    eq((await call("GET", "/api/reminders?status=pending", undefined, admin1)).data.length, 1);
+    const doneRem = await call("POST", `/api/reminders/${rem.data.id}/done`, {}, staff1);
+    eq(doneRem.data.done, true);
+    ok(doneRem.data.doneAt > 0, "reminder doneAt set");
+    eq((await call("GET", "/api/reminders?status=pending", undefined, admin1)).data.length, 0);
+    eq((await call("GET", "/api/reminders?status=done", undefined, admin1)).data.length, 1);
+    eq((await call("POST", `/api/reminders/${rem.data.id}/undone`, {}, admin1)).data.status, "pending");
+    eq((await call("GET", "/api/reminders", undefined, admin2)).data.length, 0);
+
+    // ---- Field updates: note, small photo, lat/lng, size cap ----
+    eq((await call("POST", "/api/field-updates", {}, staff1)).status, 400);
+    const smallPhoto = Buffer.from("fake-jpeg-bytes").toString("base64");
+    const fu = await call("POST", "/api/field-updates",
+      { note: "Shop visited, stock ok", photoBase64: smallPhoto, lat: 23.81, lng: 90.41, contactId }, staff1);
+    eq(fu.status, 201);
+    eq(fu.data.hasPhoto, true);
+    ok(!("photoBase64" in fu.data), "create response omits photo body");
+    const fuList = await call("GET", "/api/field-updates", undefined, admin1);
+    eq(fuList.data.length, 1);
+    ok(!("photoBase64" in fuList.data[0]), "list omits photo body");
+    const fuFull = await call("GET", "/api/field-updates/" + fu.data.id, undefined, admin1);
+    eq(fuFull.data.photoBase64, smallPhoto);
+    eq(fuFull.data.lat, 23.81);
+    const bigPhoto = Buffer.alloc(300 * 1024 + 1).toString("base64");
+    eq((await call("POST", "/api/field-updates", { note: "big", photoBase64: bigPhoto }, staff1)).status, 413);
+    eq((await call("POST", "/api/field-updates", { note: "x", lat: 999, lng: 0 }, staff1)).status, 400);
+    eq((await call("GET", "/api/field-updates", undefined, admin2)).data.length, 0);
+
+    // ---- Blacklist + flag in call batch response ----
+    eq((await call("POST", "/api/blacklist", {}, admin1)).status, 400);
+    const bl = await call("POST", "/api/blacklist", { phone: "+8801555500011", reason: "spam" }, admin1);
+    eq(bl.status, 201);
+    eq(bl.data.phoneNormalized, "01555500011");
+    const blAgain = await call("POST", "/api/blacklist", { phone: "01555500011" }, admin1);
+    eq(blAgain.status, 200);
+    eq(blAgain.data.alreadyBlacklisted, true);
+    eq((await call("GET", "/api/blacklist", undefined, staff1)).data.length, 1);
+    eq((await call("GET", "/api/blacklist", undefined, admin2)).data.length, 0);
+    const blBatch = await call("POST", "/api/calls", { device: "TestPhone", calls: [
+      { number: "01555500011", name: "", type: "incoming", timestamp: T + 5000, durationSec: 5 },
+      { number: "01712345678", name: "", type: "incoming", timestamp: T + 6000, durationSec: 5 }
+    ]}, staff1);
+    eq(blBatch.data.added, 2);
+    eq(blBatch.data.blacklisted, ["01555500011"]);
+    eq(blBatch.data.blacklistedCount, 1);
+    const flagged = (await call("GET", "/api/calls", undefined, admin1)).data
+      .find(c => c.number === "01555500011");
+    eq(flagged.blacklisted, true);
+    eq((await call("GET", "/api/caller-id?phone=01555500011", undefined, admin1)).data.blacklisted, true);
+    eq((await call("DELETE", "/api/blacklist?phone=01555500011", undefined, admin2)).status, 404);
+    eq((await call("DELETE", "/api/blacklist/" + bl.data.id, undefined, admin1)).status, 200);
+    eq((await call("GET", "/api/blacklist", undefined, admin1)).data.length, 0);
+
+    // ---- Campaigns: simulated only ----
+    eq((await call("POST", "/api/campaigns", { name: "Eid offer", message: "10% off" }, staff1)).status, 403);
+    const camp = await call("POST", "/api/campaigns",
+      { name: "Eid offer", message: "10% off", channel: "sms",
+        recipients: ["01712345678", { phone: "01898765432", name: "Karim" }, "bad"] }, admin1);
+    eq(camp.status, 201);
+    eq(camp.data.status, "simulated");
+    eq(camp.data.simulated, true);
+    ok(camp.data.note.includes("no real"), "campaign labelled simulated");
+    eq(camp.data.queuedCount, 2); // invalid recipient dropped
+    eq(camp.data.recipients[0].status, "simulated_queued");
+    const queued = await call("POST", `/api/campaigns/${camp.data.id}/queue`,
+      { recipients: ["01911112222"] }, admin1);
+    eq(queued.data.queuedCount, 3);
+    eq((await call("GET", "/api/campaigns", undefined, staff1)).data.length, 1);
+    eq((await call("GET", "/api/campaigns", undefined, admin2)).data.length, 0);
+    eq((await call("DELETE", "/api/campaigns/" + camp.data.id, undefined, staff1)).status, 403);
+
+    // ---- WhatsApp simulator + rule-based auto-reply ----
+    eq((await call("POST", "/api/whatsapp/settings", { autoReplyEnabled: true }, staff1)).status, 403);
+    eq((await call("POST", "/api/whatsapp/settings", { autoReplyEnabled: true }, admin1))
+      .data.autoReplyEnabled, true);
+    const conv = await call("POST", "/api/whatsapp/conversations",
+      { phone: "01712345678", name: "Dhaka Traders" }, staff1);
+    eq(conv.status, 201);
+    eq(conv.data.meta.simulator, true);
+    const convId = conv.data.conversation.id;
+    const inbound = await call("POST", `/api/whatsapp/conversations/${convId}/messages`,
+      { text: "price koto?", direction: "inbound" }, staff1);
+    eq(inbound.status, 201);
+    eq(inbound.data.meta.simulator, true);
+    ok(inbound.data.autoReply && inbound.data.autoReply.auto, "auto-reply fired");
+    ok(inbound.data.autoReply.text.includes("Price"), "auto-reply is the price rule");
+    const reply = await call("POST", `/api/whatsapp/conversations/${convId}/messages`,
+      { text: "Sir, 500 taka" }, staff1);
+    eq(reply.data.message.direction, "outbound");
+    eq(reply.data.autoReply, null); // outbound never auto-replies
+    const convFull = await call("GET", "/api/whatsapp/conversations/" + convId, undefined, admin1);
+    eq(convFull.data.conversation.messages.length, 3);
+    eq((await call("GET", "/api/whatsapp/conversations", undefined, admin1))
+      .data.conversations.length, 1);
+    eq((await call("GET", "/api/whatsapp/conversations", undefined, admin2))
+      .data.conversations.length, 0);
+    eq((await call("GET", "/api/whatsapp/conversations/" + convId, undefined, admin2)).status, 404);
+    // auto-reply off: inbound stored, no auto answer
+    await call("POST", "/api/whatsapp/settings", { autoReplyEnabled: false }, admin1);
+    const quiet = await call("POST", `/api/whatsapp/conversations/${convId}/messages`,
+      { text: "hello", direction: "inbound" }, staff1);
+    eq(quiet.data.autoReply, null);
+
+    // ---- Org: departments/branches/assignments/office-hours/holidays ----
+    eq((await call("POST", "/api/org/departments", { name: "Sales" }, staff1)).status, 403);
+    const dept = await call("POST", "/api/org/departments", { name: "Sales" }, admin1);
+    eq(dept.status, 201);
+    const branch = await call("POST", "/api/org/branches", { name: "Wari", address: "Dhaka" }, admin1);
+    eq(branch.status, 201);
+    const asg = await call("POST", "/api/org/assignments",
+      { staffName: "Rahim Uddin", departmentId: dept.data.id, branchId: branch.data.id, role: "rep" }, admin1);
+    eq(asg.status, 201);
+    eq((await call("POST", "/api/org/assignments", {}, admin1)).status, 400);
+    eq((await call("POST", "/api/org/holidays", { name: "Eid" }, admin1)).status, 400);
+    eq((await call("POST", "/api/org/holidays", { name: "Eid", date: "2027-03-20" }, admin1)).status, 201);
+    const oh = await call("PUT", "/api/org/office-hours",
+      { open: "09:00", close: "18:00", timezone: "Asia/Dhaka" }, admin1);
+    eq(oh.data.officeHours.open, "09:00");
+    eq((await call("PUT", "/api/org/settings", { weeklyOff: "Friday" }, staff1)).status, 403);
+    eq((await call("PUT", "/api/org/settings", { weeklyOff: "Friday" }, admin1))
+      .data.settings.weeklyOff, "Friday");
+    const org = await call("GET", "/api/org", undefined, staff1);
+    eq(org.data.departments.length, 1);
+    eq(org.data.branches.length, 1);
+    eq(org.data.assignments.length, 1);
+    eq(org.data.holidays.length, 1);
+    eq(org.data.officeHours.close, "18:00");
+    eq((await call("GET", "/api/org", undefined, admin2)).data.departments.length, 0);
+    eq((await call("DELETE", "/api/org/departments/" + dept.data.id, undefined, admin2)).status, 404);
+    eq((await call("DELETE", "/api/org/holidays/" + org.data.holidays[0].id, undefined, admin1)).status, 200);
+
+    // ---- API keys: hashed at rest, staff-like, never admin ----
+    eq((await call("POST", "/api/api-keys", { name: "website" }, staff1)).status, 403);
+    const keyRes = await call("POST", "/api/api-keys", { name: "website" }, admin1);
+    eq(keyRes.status, 201);
+    ok(keyRes.data.apiKey.startsWith("cpk_"), "api key shape");
+    const apiKey = keyRes.data.apiKey;
+    ok(!fs.readFileSync(dataFile, "utf8").includes(apiKey), "api key not stored raw");
+    ok(fs.readFileSync(dataFile, "utf8").includes(sha256(apiKey)), "api key hash stored");
+    const keyList = await call("GET", "/api/api-keys", undefined, admin1);
+    eq(keyList.data.length, 1);
+    ok(!JSON.stringify(keyList.data).includes("keyHash"), "no key hash in list");
+    eq((await call("GET", "/api/contacts", undefined, apiKey)).status, 200);
+    eq((await call("GET", "/api/contacts/lookup?phone=01712345678", undefined, apiKey)).data.found, true);
+    eq((await call("POST", "/api/api-keys", { name: "x" }, apiKey)).status, 403);
+    eq((await call("GET", "/api/audit", undefined, apiKey)).status, 403);
+    eq((await call("POST", "/api/calls", { calls: [] }, apiKey)).status, 403);
+    eq((await call("GET", "/api/contacts", undefined, "cpk_wrong")).status, 401);
+
+    // ---- Webhooks: config, secret never echoed, fires on missed call ----
+    const hookHits = [];
+    const receiver = require("http").createServer((rq, rs) => {
+      let b = "";
+      rq.on("data", c => { b += c; });
+      rq.on("end", () => {
+        hookHits.push({ headers: rq.headers, body: JSON.parse(b || "{}") });
+        rs.writeHead(200); rs.end("ok");
+      });
+    });
+    await new Promise(r => receiver.listen(0, "127.0.0.1", r));
+    try {
+      eq((await call("POST", "/api/webhooks", { url: "not-a-url" }, admin1)).status, 400);
+      eq((await call("POST", "/api/webhooks", { url: "ftp://x.example" }, admin1)).status, 400);
+      eq((await call("POST", "/api/webhooks", { url: "http://127.0.0.1/x" }, staff1)).status, 403);
+      const hookUrl = `http://127.0.0.1:${receiver.address().port}/hook`;
+      const hookSet = await call("POST", "/api/webhooks",
+        { url: hookUrl, secret: "test-webhook-secret" }, admin1);
+      eq(hookSet.data.configured, true);
+      eq(hookSet.data.hasSecret, true);
+      ok(!JSON.stringify(hookSet.data).includes("test-webhook-secret"), "webhook secret not echoed");
+      ok(!(await call("GET", "/api/webhooks", undefined, admin1)).data.url.includes("secret"),
+        "webhook GET has no secret");
+      // fresh missed call -> webhook fires (best-effort, async)
+      await call("POST", "/api/calls", { device: "TestPhone", calls: [
+        { number: "01677778888", name: "", type: "missed", timestamp: Date.now() - 1000, durationSec: 0 }
+      ]}, staff1);
+      for (let i = 0; i < 50 && hookHits.length < 1; i++)
+        await new Promise(r => setTimeout(r, 20));
+      eq(hookHits.length, 1);
+      eq(hookHits[0].body.event, "missed_call");
+      eq(hookHits[0].body.call.number, "01677778888");
+      eq(hookHits[0].body.staff, "Rahim Uddin");
+      ok(/^sha256=[0-9a-f]{64}$/.test(hookHits[0].headers["x-callproof-signature"] || ""),
+        "webhook HMAC signature header");
+      // workspace 2 has no webhook: its missed call fires nothing here
+      await call("POST", "/api/calls", { device: "TestPhone", calls: [
+        { number: "01677779999", name: "", type: "missed", timestamp: Date.now() - 1000, durationSec: 0 }
+      ]}, staff2);
+      await new Promise(r => setTimeout(r, 100));
+      eq(hookHits.length, 1);
+      eq((await call("DELETE", "/api/webhooks", undefined, admin1)).data.configured, false);
+    } finally {
+      await new Promise(r => receiver.close(r));
+    }
+
+    // ---- Audit + deletion log (admin only, workspace-scoped) ----
+    eq((await call("GET", "/api/audit", undefined, staff1)).status, 403);
+    eq((await call("GET", "/api/deletions", undefined, staff1)).status, 403);
+    const auditLog = await call("GET", "/api/audit?limit=200", undefined, admin1);
+    const actions = auditLog.data.map(a => a.action);
+    for (const expected of ["contact.created", "deal.moved", "finance.created",
+      "reminder.done", "fieldUpdate.created", "blacklist.added", "campaign.created",
+      "whatsapp.message", "org.departments.created", "apiKey.created",
+      "webhook.configured", "calls.posted"])
+      ok(actions.includes(expected), "audit has " + expected);
+    ok(auditLog.data.every(a => a.actor && a.at > 0), "audit entries have actor + time");
+    const audit2 = await call("GET", "/api/audit?limit=200", undefined, admin2);
+    ok(!JSON.stringify(audit2.data).includes(contactId), "ws2 audit has no ws1 records");
+    // deleting a contact lands in the deletion log with a snapshot
+    const tempContact = await call("POST", "/api/contacts", { name: "Temp", phone: "01300000000" }, admin1);
+    eq((await call("DELETE", "/api/contacts/" + tempContact.data.id, undefined, admin1)).status, 200);
+    eq((await call("GET", "/api/contacts/" + tempContact.data.id, undefined, admin1)).status, 404);
+    const deletions = await call("GET", "/api/deletions", undefined, admin1);
+    const delEntry = deletions.data.find(d => d.entityId === tempContact.data.id);
+    ok(delEntry, "deletion log has deleted contact");
+    eq(delEntry.entity, "contact");
+    eq(delEntry.snapshot.name, "Temp");
+    ok(deletions.data.some(d => d.entity === "blacklist"), "deletion log has blacklist removal");
+    eq((await call("GET", "/api/deletions", undefined, admin2)).data.length, 0);
+    // revoke the API key: it stops working at once
+    eq((await call("DELETE", "/api/api-keys/" + keyRes.data.id, undefined, admin1)).status, 200);
+    eq((await call("GET", "/api/contacts", undefined, apiKey)).status, 401);
 
     // dashboard is served
     const home = await fetch(base + "/");

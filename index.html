@@ -7,32 +7,53 @@
 <style>
   :root{
     --bg:#FAF6EE;--surface:#FFFFFF;--surface-2:#F3EDDD;--ink:#1D2B38;--muted:#4E6070;
-    --line:#E4DCC8;--navy:#0F2B46;--navy-ink:#FFFFFF;--teal:#0E7C7B;
+    --line:#E4DCC8;--navy:#0F2B46;--navy-2:#17395C;--navy-ink:#FFFFFF;--teal:#0E7C7B;--teal-bright:#3EC6C5;
     --green:#1F7A4D;--green-bg:#E3F2E9;--red:#B3261E;--red-bg:#FBE9E7;
-    --amber:#8A5A00;--amber-bg:#FBF0D9;--gray-bg:#EAF0F5;
+    --amber:#8A5A00;--amber-bg:#FBF0D9;--gray-bg:#EAF0F5;--cream:#FAF6EE;
     --r-card:16px;--r-ctl:11px;
     --shadow:0 1px 2px rgba(15,43,70,.06),0 6px 18px rgba(15,43,70,.07);
   }
   *{box-sizing:border-box}
   body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Bengali",sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.55}
-  header{background:var(--navy);color:#fff;padding:22px 16px 20px}
-  .headwrap{max-width:1000px;margin:0 auto;display:flex;gap:14px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+  header{background:var(--navy);color:#fff;padding:18px 16px 16px}
+  .headwrap{max-width:1440px;margin:0 auto;display:flex;gap:14px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
   header h1{margin:0;font-size:27px;letter-spacing:-.02em;line-height:1.15}
-  header h1 .dot{color:#3EC6C5}
-  header p{margin:5px 0 0;color:#C9D6E2;font-size:13.5px;max-width:62ch}
+  header h1 .dot{color:var(--teal-bright)}
+  header p{margin:5px 0 0;color:#C9D6E2;font-size:13.5px;max-width:72ch}
   #modeBadge{display:inline-block;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);
     color:#fff;border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:600;white-space:nowrap;margin-top:4px}
-  main{max-width:1000px;margin:0 auto;padding:16px 14px 40px}
+  /* ---- app layout: sidebar + views ---- */
+  .layout{max-width:1440px;margin:0 auto;display:flex;align-items:flex-start;gap:0}
+  aside{width:238px;flex:0 0 238px;background:var(--navy);color:#DCE7F0;position:sticky;top:0;
+    height:100vh;overflow-y:auto;padding:14px 10px 24px}
+  aside .navgroup{font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;
+    color:#8FA9BE;margin:16px 10px 6px}
+  aside .navgroup:first-child{margin-top:2px}
+  .navbtn{display:flex;align-items:center;gap:9px;width:100%;text-align:left;background:transparent;
+    color:#DCE7F0;border:0;border-radius:10px;min-height:40px;padding:8px 10px;font-size:14px;
+    font-weight:550;cursor:pointer}
+  .navbtn:hover{background:rgba(255,255,255,.09)}
+  .navbtn.active{background:var(--teal);color:#fff;font-weight:700}
+  .navbtn .ic{width:20px;text-align:center;flex:0 0 20px;font-size:15px}
+  .navbtn .bdg{margin-left:auto;background:var(--red);color:#fff;border-radius:999px;
+    font-size:11px;font-weight:700;padding:1px 7px}
+  main{flex:1;min-width:0;padding:16px 18px 40px}
+  .view{display:none}
+  .view.active{display:block}
+  .viewhead{margin:4px 0 2px}
+  .viewhead h2{font-size:22px}
   .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);
     box-shadow:var(--shadow);padding:18px;margin:14px 0}
   h2{color:var(--navy);font-size:17px;margin:0 0 6px;letter-spacing:-.01em}
+  h3{color:var(--navy);font-size:15px;margin:0 0 8px}
   .sub{color:var(--muted);font-size:13px;margin:0 0 12px}
   .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:14px 0}
   .stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);
     box-shadow:var(--shadow);padding:16px}
   .stat span{display:block;color:var(--muted);font-size:12.5px;font-weight:600;letter-spacing:.02em}
-  .stat b{display:block;font-size:31px;line-height:1.15;color:var(--navy);font-variant-numeric:tabular-nums;margin-top:2px}
-  .stat.bad b{color:var(--red)} .stat.good b{color:var(--green)}
+  .stat b{display:block;font-size:29px;line-height:1.15;color:var(--navy);font-variant-numeric:tabular-nums;margin-top:2px}
+  .stat small{color:var(--muted);font-size:12px}
+  .stat.bad b{color:var(--red)} .stat.good b{color:var(--green)} .stat.teal b{color:var(--teal)}
   table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
   th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
   tbody tr:last-child td{border-bottom:0}
@@ -42,26 +63,44 @@
   .tag.incoming{background:var(--green-bg);color:var(--green)}
   .tag.outgoing{background:var(--gray-bg);color:var(--navy)}
   .tag.rejected,.tag.other,.tag.blocked{background:var(--amber-bg);color:var(--amber)}
+  .pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:700;white-space:nowrap;
+    background:var(--gray-bg);color:var(--navy)}
+  .pill.sample{background:var(--amber-bg);color:var(--amber)}
+  .pill.sim{background:#E7E0F5;color:#4B2E83}
+  .pill.real{background:var(--green-bg);color:var(--green)}
+  .pill.red{background:var(--red-bg);color:var(--red)}
+  .pill.teal{background:#DDF2F1;color:#0A5C5B}
   button{background:var(--navy);color:var(--navy-ink);border:0;border-radius:var(--r-ctl);
     min-height:44px;padding:10px 18px;font-size:14.5px;font-weight:600;cursor:pointer;
     transition:transform .15s ease-out,background .15s ease-out}
-  button:hover{background:#17395c} button:active{transform:scale(.97)}
+  button:hover{background:var(--navy-2)} button:active{transform:scale(.97)}
   button.green{background:var(--teal)} button.green:hover{background:#0a6564}
+  button.ghost{background:var(--surface);color:var(--navy);border:1px solid #CBBFA3}
+  button.ghost:hover{background:var(--surface-2)}
+  button.danger{background:var(--red-bg);color:var(--red)}
+  button.small{min-height:34px;padding:5px 12px;font-size:13px;border-radius:9px}
   button:disabled{background:#C7D2DC;color:#43586A;cursor:default;transform:none}
   button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{
     outline:2px solid var(--teal);outline-offset:2px}
-  select,textarea,input[type=text],input[type=password],input[type=file]{
+  select,textarea,input[type=text],input[type=password],input[type=file],input[type=search],
+  input[type=number],input[type=date],input[type=time],input[type=tel],input[type=url]{
     width:100%;min-height:48px;padding:11px 12px;border:1px solid #CBBFA3;
     border-radius:var(--r-ctl);font-size:15px;background:#fff;color:var(--ink)}
-  select{width:auto}
+  select{width:auto;max-width:100%}
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  @media(max-width:900px){.grid3{grid-template-columns:1fr}}
   @media(max-width:720px){.grid2{grid-template-columns:1fr}}
+  .formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;align-items:end}
+  .formgrid label{font-size:12.5px;font-weight:700;color:var(--navy);display:block}
+  .formgrid label input,.formgrid label select,.formgrid label textarea{margin-top:4px;font-weight:400}
   .fieldlabel{font-weight:700;color:var(--navy);margin:0 0 8px;font-size:14.5px}
   .tokenbox{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;word-break:break-all;
     background:var(--surface-2);border:1px dashed #CBBFA3;border-radius:var(--r-ctl);padding:12px}
   tr.clickable{cursor:pointer;min-height:48px}
   tr.clickable:hover{background:var(--bg)}
   textarea{min-height:76px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px}
+  textarea.plain{font-family:inherit;font-size:15px}
   .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
   .muted{color:var(--muted);font-size:13.5px}
   .pending{border-left:5px solid var(--red)}
@@ -70,11 +109,104 @@
   .rank{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;
     border-radius:50%;background:var(--gray-bg);color:var(--navy);font-weight:700;font-size:13px}
   .rank.first{background:var(--navy);color:#fff}
-  footer{max-width:1000px;margin:0 auto;padding:0 14px 28px;color:var(--muted);font-size:13px}
+  footer{max-width:1440px;margin:0 auto;padding:0 18px 28px;color:var(--muted);font-size:13px}
+  .scrollx{overflow-x:auto}
+  /* CSS bar chart */
+  .bars{display:flex;align-items:flex-end;gap:10px;height:150px;padding-top:8px}
+  .barcol{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end;min-width:34px}
+  .barstack{width:100%;max-width:46px;display:flex;flex-direction:column-reverse;border-radius:7px 7px 0 0;overflow:hidden}
+  .barstack div{width:100%}
+  .barcol .bl{font-size:11.5px;color:var(--muted);text-align:center;line-height:1.3}
+  .barcol .bv{font-size:12px;font-weight:700;color:var(--navy)}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-top:8px}
+  .legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+  .hbar{display:grid;grid-template-columns:130px 1fr 64px;gap:10px;align-items:center;margin:7px 0;font-size:13.5px}
+  .hbar .track{background:var(--surface-2);border-radius:999px;height:14px;overflow:hidden}
+  .hbar .fill{height:100%;background:var(--teal);border-radius:999px}
+  .donut{width:150px;height:150px;border-radius:50%;margin:0 auto;position:relative}
+  .donut::after{content:"";position:absolute;inset:30px;background:var(--surface);border-radius:50%}
+  /* live monitor */
+  .livegrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+  .livecard{border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--cream)}
+  .dotst{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+  .dotst.on{background:var(--green)} .dotst.idle{background:var(--teal-bright)}
+  .dotst.off{background:#B9C4CE} .dotst.break{background:#E0A800}
+  /* kanban */
+  .kanban{display:flex;gap:12px;overflow-x:auto;padding-bottom:8px;align-items:flex-start}
+  .kcol{flex:0 0 230px;background:var(--surface-2);border:1px solid var(--line);border-radius:14px;padding:10px;min-height:180px}
+  .kcol h3{display:flex;justify-content:space-between;align-items:center}
+  .kcard{background:#fff;border:1px solid var(--line);border-radius:11px;padding:10px;margin:8px 0;box-shadow:var(--shadow);cursor:grab}
+  .kcard b{color:var(--navy)}
+  .kcol.dragover{outline:2px dashed var(--teal);outline-offset:-4px}
+  /* map placeholder */
+  .mapph{position:relative;height:340px;border-radius:14px;border:1px solid var(--line);overflow:hidden;
+    background:
+      linear-gradient(rgba(15,43,70,.07) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(15,43,70,.07) 1px,transparent 1px),
+      linear-gradient(135deg,#EAF3EC,#F6EFDB 55%,#E3EEF6);
+    background-size:34px 34px,34px 34px,100% 100%}
+  .mapph .river{position:absolute;left:-5%;top:58%;width:115%;height:34px;background:rgba(62,198,197,.35);
+    transform:rotate(-7deg);border-radius:999px}
+  .mapph .road{position:absolute;background:rgba(255,255,255,.85);border:1px solid rgba(15,43,70,.12)}
+  .pin{position:absolute;transform:translate(-50%,-100%);text-align:center;font-size:11px;font-weight:700;color:var(--navy)}
+  .pin .pdot{display:block;width:16px;height:16px;margin:0 auto;border-radius:50% 50% 50% 0;transform:rotate(-45deg);
+    background:var(--teal);border:2px solid #fff;box-shadow:0 2px 6px rgba(15,43,70,.35)}
+  .pin .plabel{background:#fff;border:1px solid var(--line);border-radius:7px;padding:1px 6px;white-space:nowrap}
+  .geofence{position:absolute;border:2px dashed var(--teal);border-radius:50%;background:rgba(14,124,123,.08)}
+  /* field photo cards */
+  .fieldgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+  .fieldcard{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff}
+  .fieldphoto{height:130px;display:flex;align-items:flex-end;padding:10px;color:#fff;font-size:12px;font-weight:700}
+  .fieldcard .fbody{padding:12px}
+  /* WhatsApp simulator */
+  .wa-wrap{display:grid;grid-template-columns:300px 1fr;gap:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff}
+  .wa-list{border-right:1px solid var(--line);max-height:560px;overflow-y:auto}
+  .wa-chat{padding:12px;border-bottom:1px solid var(--line);cursor:pointer}
+  .wa-chat:hover,.wa-chat.active{background:#E9F5F0}
+  .wa-main{display:flex;flex-direction:column;min-height:460px;background:#EFE9DC}
+  .wa-head{background:#075E54;color:#fff;padding:12px 14px;font-weight:700}
+  .wa-msgs{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:8px;max-height:420px}
+  .bubble{max-width:78%;padding:8px 12px;border-radius:12px;font-size:14px;box-shadow:0 1px 1px rgba(0,0,0,.12)}
+  .bubble.in{background:#fff;align-self:flex-start;border-top-left-radius:2px}
+  .bubble.out{background:#D9FDD3;align-self:flex-end;border-top-right-radius:2px}
+  .bubble small{display:block;color:var(--muted);font-size:11px;text-align:right;margin-top:2px}
+  .wa-compose{display:flex;gap:8px;padding:10px;background:#F0F0F0;align-items:center}
+  .wa-compose input{flex:1;border-radius:999px}
+  @media(max-width:760px){.wa-wrap{grid-template-columns:1fr}.wa-list{max-height:220px;border-right:0;border-bottom:1px solid var(--line)}}
+  /* pricing */
+  .plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+  .plan{border:1px solid var(--line);border-radius:16px;padding:18px;background:var(--cream)}
+  .plan.hot{border:2px solid var(--teal);background:#fff}
+  .plan .price{font-size:30px;font-weight:800;color:var(--navy)}
+  .plan ul{margin:10px 0;padding-left:18px;color:var(--muted);font-size:13.5px}
+  .switch{position:relative;display:inline-block;width:48px;height:27px;flex:0 0 48px}
+  .switch input{opacity:0;width:0;height:0}
+  .switch .sl{position:absolute;inset:0;background:#C7D2DC;border-radius:999px;cursor:pointer;transition:.15s}
+  .switch .sl::before{content:"";position:absolute;width:21px;height:21px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.15s}
+  .switch input:checked + .sl{background:var(--teal)}
+  .switch input:checked + .sl::before{transform:translateX(21px)}
+  .notice{border-left:5px solid var(--teal);background:var(--cream);border-radius:10px;padding:12px 14px;margin:10px 0}
+  .insight{border:1px solid var(--line);border-left:5px solid var(--teal);border-radius:12px;padding:13px 15px;margin:10px 0;background:var(--cream)}
+  .insight.warn{border-left-color:var(--red)}
+  .insight.good{border-left-color:var(--green)}
+  .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--navy);color:#fff;
+    padding:11px 20px;border-radius:999px;font-size:14px;font-weight:600;box-shadow:0 8px 24px rgba(15,43,70,.35);
+    opacity:0;pointer-events:none;transition:opacity .2s;z-index:60;max-width:92vw;text-align:center}
+  .toast.show{opacity:1}
+  details.card summary{cursor:pointer;font-weight:700;color:var(--navy);font-size:16px}
+  @media(max-width:900px){
+    .layout{flex-direction:column}
+    aside{width:100%;flex:none;height:auto;position:sticky;top:0;z-index:40;padding:8px;
+      display:flex;overflow-x:auto;gap:4px;align-items:center}
+    aside .navgroup{display:none}
+    .navbtn{width:auto;white-space:nowrap;min-height:42px}
+    main{padding:12px 12px 36px;width:100%}
+  }
   @media(max-width:640px){
     .hide-sm{display:none} th,td{padding:9px 5px;font-size:13.5px}
     header h1{font-size:24px} .card{padding:15px}
-    .cards{grid-template-columns:repeat(2,1fr)} .stat b{font-size:26px}
+    .cards{grid-template-columns:repeat(2,1fr)} .stat b{font-size:24px}
+    .hbar{grid-template-columns:96px 1fr 54px}
   }
   @media(prefers-reduced-motion:reduce){button{transition:none} button:active{transform:none}}
 </style>
@@ -89,9 +221,82 @@
     <span id="modeBadge">sample data</span>
   </div>
 </header>
+<div class="layout">
+<aside id="sidebar" aria-label="Main navigation">
+  <div class="navgroup">Overview</div>
+  <button class="navbtn" data-view="dashboard"><span class="ic">▦</span>Dashboard</button>
+  <button class="navbtn" data-view="calllog"><span class="ic">☎</span>Call log</button>
+  <button class="navbtn" data-view="live"><span class="ic">●</span>Live monitor</button>
+  <button class="navbtn" data-view="callback"><span class="ic">↩</span>Callback board<span class="bdg" id="navCallbackBadge" style="display:none"></span></button>
+  <button class="navbtn" data-view="ai"><span class="ic">✦</span>Call AI insights</button>
+  <div class="navgroup">Team</div>
+  <button class="navbtn" data-view="devices"><span class="ic">▣</span>Devices</button>
+  <button class="navbtn" data-view="staff"><span class="ic">👥</span>Staff / Dept / Branch</button>
+  <button class="navbtn" data-view="assignments"><span class="ic">✓</span>Assignments</button>
+  <button class="navbtn" data-view="hours"><span class="ic">◷</span>Office hours</button>
+  <button class="navbtn" data-view="tracking"><span class="ic">◎</span>Live tracking</button>
+  <button class="navbtn" data-view="field"><span class="ic">▤</span>Field updates</button>
+  <button class="navbtn" data-view="expense"><span class="ic">৳</span>Expense &amp; income</button>
+  <div class="navgroup">Customers</div>
+  <button class="navbtn" data-view="crm"><span class="ic">☰</span>CRM contacts</button>
+  <button class="navbtn" data-view="pipeline"><span class="ic">▥</span>Pipeline</button>
+  <button class="navbtn" data-view="importclients"><span class="ic">⇪</span>Import clients CSV</button>
+  <button class="navbtn" data-view="campaigns"><span class="ic">✉</span>Campaigns &amp; bulk SMS</button>
+  <button class="navbtn" data-view="leadsources"><span class="ic">⌖</span>Lead sources</button>
+  <button class="navbtn" data-view="blacklist"><span class="ic">⊘</span>Blacklist</button>
+  <button class="navbtn" data-view="reminders"><span class="ic">⏰</span>Reminders</button>
+  <button class="navbtn" data-view="templates"><span class="ic">❝</span>SMS templates</button>
+  <button class="navbtn" data-view="notices"><span class="ic">📢</span>Notices</button>
+  <div class="navgroup">Channels</div>
+  <button class="navbtn" data-view="whatsapp"><span class="ic">💬</span>WhatsApp inbox</button>
+  <button class="navbtn" data-view="walkie"><span class="ic">🎙</span>Walkie-talkie</button>
+  <div class="navgroup">Manage</div>
+  <button class="navbtn" data-view="reports"><span class="ic">▧</span>Reports</button>
+  <button class="navbtn" data-view="billing"><span class="ic">💳</span>Plan &amp; billing</button>
+  <button class="navbtn" data-view="integrations"><span class="ic">⚙</span>Integrations</button>
+  <button class="navbtn" data-view="accesslog"><span class="ic">👁</span>Access log</button>
+  <button class="navbtn" data-view="deletionlog"><span class="ic">🗑</span>Deletion log</button>
+  <button class="navbtn" data-view="settings"><span class="ic">⚒</span>Settings</button>
+</aside>
 <main>
-  <section class="card">
-    <h2>Workspace — team er data / your team's data</h2>
+
+<!-- ============ DASHBOARD ============ -->
+<section class="view" id="view-dashboard">
+  <div class="viewhead"><h2>Dashboard — আজকের ছবি / today at a glance</h2>
+  <p class="sub" id="dashScopeNote">Sample data. Workspace connect korle apnar team er live data ekhane ashbe.</p></div>
+  <section class="cards" id="stats"></section>
+  <section class="cards" id="dashKpis"></section>
+  <div class="grid2">
+    <section class="card">
+      <h2>Last 7 days activity</h2><p class="sub">Protidin er call — answered, outgoing, missed</p>
+      <div id="dashWeekBars"></div>
+      <div class="legend"><span><i style="background:#1F7A4D"></i>Answered</span>
+      <span><i style="background:#0F2B46"></i>Outgoing</span>
+      <span><i style="background:#B3261E"></i>Missed</span></div>
+    </section>
+    <section class="card">
+      <h2>Today by status</h2><p class="sub">Ajker call gula status onujayi</p>
+      <div id="dashTodayStatus"></div>
+      <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+      <h3>Current plan</h3>
+      <div id="dashPlan"></div>
+    </section>
+  </div>
+  <div class="grid2">
+    <section class="card pending">
+      <h2>Callback dorkar ekhoni</h2><p class="sub">Pending missed call — board e giye claim korun</p>
+      <div id="dashPending"></div>
+      <p></p><button class="green" onclick="showView('callback')">Callback board khulun</button>
+    </section>
+    <section class="card">
+      <h2>Recent calls</h2><p class="sub">Shesh call gula</p>
+      <div id="dashRecent"></div>
+      <p></p><button class="ghost" onclick="showView('calllog')">Full call log</button>
+    </section>
+  </div>
+
+  <details class="card" id="workspaceCard">
+    <summary>Workspace — team er data / your team's data</summary>
     <p class="muted" id="wsStatus">Sample data dekhano hocche. Nijer team er live data dekhte workspace banan ba admin/staff token diye connect korun. Server na thakle (jemon ei public demo page e) sample data-i thakbe — kichu bhangbe na.<br>
     Showing sample data. Create a workspace or connect with an admin/staff token to see your team's live data. With no server (like this public demo page) it stays on sample data.</p>
     <div class="grid2">
@@ -137,29 +342,29 @@
         </div>
       </div>
     </div>
-  </section>
+  </details>
+</section>
+
+<!-- ============ CALL LOG ============ -->
+<section class="view" id="view-calllog">
+  <div class="viewhead"><h2>Call log — সব কল</h2>
+  <p class="sub">Search, staff ar type diye filter korun. CRM e thaka number e naam auto dekhabe (caller-ID match); blacklist number flag hobe.</p></div>
   <section class="card">
-    <h2>Staff</h2><p class="sub">Naam e click korle tar call dekhabe / click a name for their calls</p>
-    <div id="staffList"></div>
-    <div id="staffDetail"></div>
-  </section>
-  <section class="cards" id="stats"></section>
-  <section class="card pending">
-    <h2>Callback board — ekhono callback hoy nai</h2><p class="sub">Missed call gula ekhane thake jotokkhon na callback hocche. Claim korle team bujhbe apni dayitto niyechen.</p>
-    <div id="board"></div>
-  </section>
-  <section class="card">
-    <h2>Leaderboard</h2><p class="sub">Talk time onujayi sajano / ranked by talk time</p>
-    <div id="leaderboard"></div>
-  </section>
-  <section class="card">
-    <h2>Call log</h2>
     <div class="row" style="margin-bottom:10px">
+      <input type="search" id="callSearch" placeholder="Number ba naam search / search number or name" style="flex:1;min-width:200px">
       <select id="staffFilter" style="max-width:280px"></select>
+      <select id="typeFilter">
+        <option value="">Shob type / All types</option>
+        <option value="incoming">Incoming (answered)</option>
+        <option value="outgoing">Outgoing</option>
+        <option value="missed">Missed</option>
+        <option value="rejected">Rejected</option>
+        <option value="other">Other</option>
+      </select>
       <span class="muted" id="callCount"></span>
     </div>
-    <div style="overflow-x:auto"><table>
-      <thead><tr><th>Staff</th><th>Number</th><th class="hide-sm">Name</th><th>Type</th><th>Time</th><th>Duration</th></tr></thead>
+    <div class="scrollx"><table>
+      <thead><tr><th>Staff</th><th>Number</th><th class="hide-sm">Name / CRM match</th><th>Type</th><th>Time</th><th>Duration</th></tr></thead>
       <tbody id="calls"></tbody>
     </table></div>
   </section>
@@ -177,8 +382,609 @@
       <span class="muted" id="importMsg"></span>
     </div>
   </section>
+</section>
+
+<!-- ============ LIVE MONITOR ============ -->
+<section class="view" id="view-live">
+  <div class="viewhead"><h2>Live monitor <span class="pill sample">sample presence</span></h2>
+  <p class="sub">Ke ekhon call e ache, ke free — sample data. Real live presence er jonno app theke realtime sync lagbe; ekhonkar pilot e call sync holei ekhane update hobe.</p></div>
+  <section class="card">
+    <div class="row" style="margin-bottom:12px">
+      <button class="green" onclick="simulateIncoming()">▶ Simulate incoming call (sample)</button>
+      <button class="ghost" onclick="renderLive()">Refresh</button>
+      <span class="muted" id="liveNote"></span>
+    </div>
+    <div class="livegrid" id="liveGrid"></div>
+  </section>
+  <section class="card">
+    <h2>Live feed — shesh activity</h2>
+    <div id="liveFeed"></div>
+  </section>
+</section>
+
+<!-- ============ CALLBACK BOARD ============ -->
+<section class="view" id="view-callback">
+  <div class="viewhead"><h2>Callback / dropped-call board</h2>
+  <p class="sub">Missed ar dropped call ekhane thake jotokkhon na callback hocche.</p></div>
+  <section class="card pending">
+    <h2>Callback board — ekhono callback hoy nai</h2><p class="sub">Missed call gula ekhane thake jotokkhon na callback hocche. Claim korle team bujhbe apni dayitto niyechen.</p>
+    <div id="board"></div>
+  </section>
+  <section class="card">
+    <h2>Dropped / rejected — ajke</h2><p class="sub">Rejected ar short dropped call, follow-up lagte pare</p>
+    <div id="droppedList"></div>
+  </section>
+</section>
+
+<!-- ============ AI INSIGHTS ============ -->
+<section class="view" id="view-ai">
+  <div class="viewhead"><h2>Call AI insights <span class="pill teal">rule-based, not trained ML</span></h2>
+  <p class="sub">Eigula simple rule ar hisab diye banano insight — kono trained ML/LLM model na. Data joto barbe, hisab toto thik hobe.</p></div>
+  <section class="cards" id="aiKpis"></section>
+  <section class="card">
+    <h2>Insights &amp; recommendations</h2>
+    <div id="aiInsights"></div>
+  </section>
+  <div class="grid2">
+    <section class="card"><h2>Peak hour</h2><p class="sub">Kon ghontay beshi call ashe</p><div id="aiPeak"></div></section>
+    <section class="card"><h2>Repeat callers</h2><p class="sub">Bar bar call kora number — priority din</p><div id="aiRepeat"></div></section>
+  </div>
+</section>
+
+<!-- ============ DEVICES ============ -->
+<section class="view" id="view-devices">
+  <div class="viewhead"><h2>Devices <span class="pill sample">sample</span></h2>
+  <p class="sub">Office SIM wala phone gula. Personal SIM kokhono track hoy na — shudhu office SIM er call proof ashe.</p></div>
+  <section class="cards" id="deviceKpis"></section>
+  <section class="card">
+    <div class="scrollx"><table>
+      <thead><tr><th>Device</th><th>Staff</th><th>Office SIM</th><th class="hide-sm">App</th><th>Battery</th><th>Last sync</th><th>Status</th><th></th></tr></thead>
+      <tbody id="deviceRows"></tbody>
+    </table></div>
+    <p class="muted">Device bondho (deactivate) korle shei phone theke call sync ashbe na. Ekhane sample data — real device app join korle workspace e dekhabe.</p>
+  </section>
+</section>
+
+<!-- ============ STAFF / DEPT / BRANCH ============ -->
+<section class="view" id="view-staff">
+  <div class="viewhead"><h2>Staff, departments &amp; branches</h2>
+  <p class="sub">Team er shobai ek jaygay. Naam e click korle tar call dekhabe.</p></div>
+  <section class="card">
+    <h2>Staff</h2><p class="sub">Naam e click korle tar call dekhabe / click a name for their calls</p>
+    <div id="staffList"></div>
+    <div id="staffDetail"></div>
+  </section>
+  <div class="grid2">
+    <section class="card">
+      <h2>Departments <span class="pill sample">sample</span></h2>
+      <div id="deptList"></div>
+      <p></p>
+      <div class="row"><input type="text" id="deptName" placeholder="Notun department / new department" style="flex:1">
+      <button class="green" onclick="addDept()">Add</button></div>
+    </section>
+    <section class="card">
+      <h2>Branches <span class="pill sample">sample</span></h2>
+      <div id="branchList"></div>
+      <p></p>
+      <div class="row"><input type="text" id="branchName" placeholder="Notun branch / new branch" style="flex:1">
+      <button class="green" onclick="addBranch()">Add</button></div>
+    </section>
+  </div>
+  <section class="card">
+    <h2>Staff directory <span class="pill sample">sample roles</span></h2>
+    <div class="scrollx"><table>
+      <thead><tr><th>Staff</th><th>Role</th><th>Department</th><th>Branch</th><th>Office SIM</th><th>Calls (7d)</th></tr></thead>
+      <tbody id="staffDirRows"></tbody>
+    </table></div>
+    <p class="muted">Notun staff jog korte Dashboard er Workspace section theke invite code banan (admin login lagbe).</p>
+  </section>
+</section>
+
+<!-- ============ ASSIGNMENTS ============ -->
+<section class="view" id="view-assignments">
+  <div class="viewhead"><h2>Assignments — কাজ বণ্টন</h2>
+  <p class="sub">Callback, lead follow-up, visit — ke korbe, kokhon korbe.</p></div>
+  <section class="card">
+    <h2>Notun assignment / new assignment</h2>
+    <div class="formgrid">
+      <label>Task<input type="text" id="asgTitle" placeholder="Jemon: Dhaka Traders ke callback"></label>
+      <label>Assign to<select id="asgStaff"></select></label>
+      <label>Due date<input type="date" id="asgDue"></label>
+      <label>Priority<select id="asgPriority"><option>Normal</option><option>High</option><option>Low</option></select></label>
+      <button class="green" onclick="addAssignment()">Assign korun</button>
+    </div>
+    <p class="muted" id="asgMsg"></p>
+  </section>
+  <section class="card"><h2>Shob assignment</h2><div id="asgList"></div></section>
+</section>
+
+<!-- ============ OFFICE HOURS ============ -->
+<section class="view" id="view-hours">
+  <div class="viewhead"><h2>Office hours &amp; holidays</h2>
+  <p class="sub">Office time er baire missed call hole porer working day te callback reminder jabe (pilot e sample).</p></div>
+  <div class="grid2">
+    <section class="card">
+      <h2>Weekly office hours</h2>
+      <div id="hoursRows"></div>
+      <p></p>
+      <div class="row"><button class="green" onclick="saveHours()">Save hours</button>
+      <span class="muted" id="hoursMsg"></span></div>
+    </section>
+    <section class="card">
+      <h2>Holidays / ছুটি</h2>
+      <div id="holidayList"></div>
+      <p></p>
+      <div class="formgrid">
+        <label>Holiday name<input type="text" id="holName" placeholder="Jemon: Eid-ul-Fitr"></label>
+        <label>Date<input type="date" id="holDate"></label>
+        <button class="green" onclick="addHoliday()">Add holiday</button>
+      </div>
+    </section>
+  </div>
+</section>
+
+<!-- ============ LIVE TRACKING ============ -->
+<section class="view" id="view-tracking">
+  <div class="viewhead"><h2>Live tracking <span class="pill sample">sample map placeholder</span></h2>
+  <p class="sub">Eta ashol map na — CSS diye banano sample placeholder, pin gulao sample. Real GPS tracking er jonno app e location permission ar map service lagbe.</p></div>
+  <section class="card">
+    <div class="mapph" id="mapPh" aria-label="Sample map placeholder with staff pins"></div>
+    <div class="legend"><span><i style="background:#0E7C7B"></i>Staff pin (sample)</span>
+    <span><i style="background:rgba(14,124,123,.25)"></i>Geofence zone (sample)</span></div>
+  </section>
+  <div class="grid2">
+    <section class="card"><h2>Field staff — ekhon kothay (sample)</h2><div id="trackList"></div></section>
+    <section class="card">
+      <h2>Geofences</h2><div id="geofenceList"></div>
+      <p></p>
+      <div class="formgrid">
+        <label>Zone name<input type="text" id="geoName" placeholder="Jemon: Motijheel zone"></label>
+        <label>Radius (m)<input type="number" id="geoRadius" value="500" min="50"></label>
+        <button class="green" onclick="addGeofence()">Add zone</button>
+      </div>
+    </section>
+  </div>
+</section>
+
+<!-- ============ FIELD UPDATES ============ -->
+<section class="view" id="view-field">
+  <div class="viewhead"><h2>Field updates — photo proof <span class="pill sample">sample photos</span></h2>
+  <p class="sub">Field staff visit er photo proof pathabe. Ekhane photo gula sample placeholder.</p></div>
+  <section class="card">
+    <h2>Notun field update</h2>
+    <div class="formgrid">
+      <label>Title<input type="text" id="fldTitle" placeholder="Jemon: Shop visit — Dhaka Traders"></label>
+      <label>Staff<select id="fldStaff"></select></label>
+      <label>Location<input type="text" id="fldLoc" placeholder="Jemon: Motijheel, Dhaka"></label>
+      <label>Note<input type="text" id="fldNote" placeholder="Ki holo, order holo kina"></label>
+      <button class="green" onclick="addFieldUpdate()">Post korun</button>
+    </div>
+    <p class="muted" id="fldMsg"></p>
+  </section>
+  <section class="card"><div class="fieldgrid" id="fieldGrid"></div></section>
+</section>
+
+<!-- ============ EXPENSE & INCOME ============ -->
+<section class="view" id="view-expense">
+  <div class="viewhead"><h2>Expense &amp; income — খরচ ও আয়</h2>
+  <p class="sub">Field khoroch (rickshaw, mobile recharge) ar collection ek jaygay.</p></div>
+  <section class="cards" id="expenseKpis"></section>
+  <section class="card">
+    <h2>Notun entry</h2>
+    <div class="formgrid">
+      <label>Type<select id="expType"><option value="expense">Expense / খরচ</option><option value="income">Income / আয়</option></select></label>
+      <label>Amount (৳)<input type="number" id="expAmount" min="1" placeholder="500"></label>
+      <label>Category<input type="text" id="expCat" placeholder="Transport / Collection / Recharge"></label>
+      <label>Staff<select id="expStaff"></select></label>
+      <label>Note<input type="text" id="expNote" placeholder="Optional note"></label>
+      <button class="green" onclick="addExpense()">Add korun</button>
+    </div>
+    <p class="muted" id="expMsg"></p>
+  </section>
+  <section class="card"><h2>Entries</h2><div id="expenseList"></div></section>
+</section>
+
+<!-- ============ CRM ============ -->
+<section class="view" id="view-crm">
+  <div class="viewhead"><h2>CRM contacts</h2>
+  <p class="sub">Customer list. Call ashle number match kore naam dekhabe — caller-ID match.</p></div>
+  <section class="card">
+    <h2>Caller-ID lookup</h2>
+    <div class="row">
+      <input type="tel" id="crmLookup" placeholder="Number likhun, jemon 01712345678" style="flex:1;min-width:200px">
+      <button onclick="crmLookupNow()">Match khujun</button>
+      <span id="crmLookupResult" class="muted"></span>
+    </div>
+  </section>
+  <section class="card">
+    <h2 id="crmFormTitle">Notun contact / add contact</h2>
+    <div class="formgrid">
+      <label>Name<input type="text" id="crmName" placeholder="Contact er naam"></label>
+      <label>Phone<input type="tel" id="crmPhone" placeholder="01XXXXXXXXX"></label>
+      <label>Company / shop<input type="text" id="crmCompany" placeholder="Dokaan / company"></label>
+      <label>Source<select id="crmSource"><option>Call</option><option>WhatsApp</option><option>Facebook</option><option>Walk-in</option><option>Referral</option><option>Website</option><option>Import</option></select></label>
+      <label>Tag<input type="text" id="crmTag" placeholder="VIP / Regular / New"></label>
+      <button class="green" id="crmSaveBtn" onclick="saveContact()">Save contact</button>
+    </div>
+    <p class="muted" id="crmMsg"></p>
+  </section>
+  <section class="card">
+    <div class="row" style="margin-bottom:10px">
+      <input type="search" id="crmSearch" placeholder="Naam, number, company search" style="flex:1;min-width:200px">
+      <span class="muted" id="crmCount"></span>
+    </div>
+    <div class="scrollx"><table>
+      <thead><tr><th>Name</th><th>Phone</th><th class="hide-sm">Company</th><th>Source</th><th>Tag</th><th>Calls</th><th></th></tr></thead>
+      <tbody id="crmRows"></tbody>
+    </table></div>
+  </section>
+</section>
+
+<!-- ============ PIPELINE ============ -->
+<section class="view" id="view-pipeline">
+  <div class="viewhead"><h2>Sales pipeline — kanban</h2>
+  <p class="sub">Card drag kore ba ◀ ▶ button diye stage bodlan. Sample deal data.</p></div>
+  <section class="card">
+    <h2>Notun deal</h2>
+    <div class="formgrid">
+      <label>Deal / customer<input type="text" id="dealTitle" placeholder="Jemon: Dhaka Traders — monthly order"></label>
+      <label>Value (৳)<input type="number" id="dealValue" min="0" placeholder="50000"></label>
+      <label>Owner<select id="dealOwner"></select></label>
+      <label>Source<select id="dealSource"><option>Call</option><option>WhatsApp</option><option>Facebook</option><option>Walk-in</option><option>Referral</option><option>Website</option></select></label>
+      <button class="green" onclick="addDeal()">Add deal</button>
+    </div>
+    <p class="muted" id="dealMsg"></p>
+  </section>
+  <section class="card"><div class="kanban" id="kanban"></div></section>
+</section>
+
+<!-- ============ IMPORT CLIENTS CSV ============ -->
+<section class="view" id="view-importclients">
+  <div class="viewhead"><h2>Import clients — CSV</h2>
+  <p class="sub">Excel theke export kora CSV ekhane din. Column: name, phone, company, source (header thakle bhalo). Preview dekhe CRM e add korun — duplicate number skip hobe.</p></div>
+  <section class="card">
+    <input type="file" id="csvFile" accept=".csv,text/csv,text/plain">
+    <p></p>
+    <textarea id="csvBox" placeholder="name,phone,company,source&#10;Rahim Traders,01712345678,Dhaka Traders,Call"></textarea>
+    <p></p>
+    <div class="row">
+      <button class="green" onclick="previewCsv()">Preview dekhun</button>
+      <button class="ghost" onclick="fillSampleCsv()">Sample CSV boshan</button>
+      <button id="csvAddBtn" onclick="confirmCsvImport()" disabled>CRM e add korun</button>
+      <span class="muted" id="csvMsg"></span>
+    </div>
+    <div id="csvPreview" style="margin-top:12px"></div>
+  </section>
+</section>
+
+<!-- ============ CAMPAIGNS ============ -->
+<section class="view" id="view-campaigns">
+  <div class="viewhead"><h2>Campaigns &amp; bulk SMS <span class="pill sim">simulated sending</span></h2>
+  <p class="sub">Ekhane SMS pathano simulate hoy — ashol SMS jay na. Real pathate SMS gateway (aggregator) connect korte hobe.</p></div>
+  <div class="grid2">
+    <section class="card">
+      <h2>SMS composer</h2>
+      <p class="fieldlabel">Audience</p>
+      <select id="smsAudience" style="width:100%">
+        <option value="all">Shob CRM contact</option>
+        <option value="vip">VIP tag contact</option>
+        <option value="new">New tag contact</option>
+        <option value="missed">Ajke missed call kora number</option>
+      </select>
+      <p></p>
+      <p class="fieldlabel">Message</p>
+      <textarea id="smsText" class="plain" placeholder="Assalamu alaikum! Amader notun offer..."></textarea>
+      <p class="muted" id="smsCount">0 character · 0 SMS segment · 0 recipient (simulated)</p>
+      <div class="row">
+        <button class="green" onclick="queueCampaign()">Queue te pathan (simulate)</button>
+        <button class="ghost" onclick="showView('templates')">Template theke nin</button>
+      </div>
+      <p class="muted" id="smsMsg"></p>
+    </section>
+    <section class="card">
+      <h2>Campaign queue &amp; history</h2>
+      <div id="campaignList"></div>
+    </section>
+  </div>
+</section>
+
+<!-- ============ LEAD SOURCES ============ -->
+<section class="view" id="view-leadsources">
+  <div class="viewhead"><h2>Lead sources</h2>
+  <p class="sub">Lead kotha theke asche — CRM contact ar pipeline deal theke hisab kora.</p></div>
+  <section class="cards" id="leadKpis"></section>
+  <section class="card"><h2>Source onujayi lead</h2><div id="leadBars"></div></section>
+  <section class="card"><h2>Source performance</h2><div id="leadTable"></div></section>
+</section>
+
+<!-- ============ BLACKLIST ============ -->
+<section class="view" id="view-blacklist">
+  <div class="viewhead"><h2>Blacklist — ব্লক লিস্ট</h2>
+  <p class="sub">Spam / biroktikor number ekhane rakhun. Ei number theke call ashle call log e flag dekhabe.</p></div>
+  <section class="card">
+    <div class="formgrid">
+      <label>Number<input type="tel" id="blNumber" placeholder="01XXXXXXXXX"></label>
+      <label>Reason<input type="text" id="blReason" placeholder="Spam / fraud / birokto kore"></label>
+      <button class="green" onclick="addBlacklist()">Blacklist korun</button>
+    </div>
+    <p class="muted" id="blMsg"></p>
+  </section>
+  <section class="card"><h2>Blacklisted numbers</h2><div id="blList"></div></section>
+</section>
+
+<!-- ============ REMINDERS ============ -->
+<section class="view" id="view-reminders">
+  <div class="viewhead"><h2>Reminders — মনে করিয়ে দিন</h2>
+  <p class="sub">Callback, payment follow-up, visit — bhule jaben na.</p></div>
+  <section class="card">
+    <div class="formgrid">
+      <label>Reminder<input type="text" id="remTitle" placeholder="Jemon: Khulna Bazar ke payment er jonno call"></label>
+      <label>Date<input type="date" id="remDate"></label>
+      <label>Staff<select id="remStaff"></select></label>
+      <button class="green" onclick="addReminder()">Add reminder</button>
+    </div>
+    <p class="muted" id="remMsg"></p>
+  </section>
+  <section class="card"><h2>Reminders</h2><div id="remList"></div></section>
+</section>
+
+<!-- ============ SMS TEMPLATES ============ -->
+<section class="view" id="view-templates">
+  <div class="viewhead"><h2>SMS templates</h2>
+  <p class="sub">Ready message — ek click e campaign composer e boshe jabe.</p></div>
+  <section class="card">
+    <div class="formgrid">
+      <label>Template name<input type="text" id="tplName" placeholder="Jemon: Eid offer"></label>
+      <label>Message<input type="text" id="tplText" placeholder="Message likhun... {name} use korte paren"></label>
+      <button class="green" onclick="addTemplate()">Add template</button>
+    </div>
+    <p class="muted" id="tplMsg"></p>
+  </section>
+  <section class="card"><div id="tplList"></div></section>
+</section>
+
+<!-- ============ NOTICES ============ -->
+<section class="view" id="view-notices">
+  <div class="viewhead"><h2>Notices — নোটিশ বোর্ড</h2>
+  <p class="sub">Team er jonno announcement.</p></div>
+  <section class="card">
+    <div class="formgrid">
+      <label>Title<input type="text" id="ntcTitle" placeholder="Notice er title"></label>
+      <label>Details<input type="text" id="ntcBody" placeholder="Details likhun"></label>
+      <button class="green" onclick="addNotice()">Post notice</button>
+    </div>
+    <p class="muted" id="ntcMsg"></p>
+  </section>
+  <section class="card"><div id="noticeList"></div></section>
+</section>
+
+<!-- ============ WHATSAPP SIMULATOR ============ -->
+<section class="view" id="view-whatsapp">
+  <div class="viewhead"><h2>WhatsApp inbox <span class="pill sim">SIMULATOR — not real WhatsApp</span></h2>
+  <p class="sub">Eta ekta simulator: ashol WhatsApp message asheo na, jay o na. Real WhatsApp er jonno WhatsApp Business API connect korte hobe. Ekhane flow ta test kore dekhun.</p></div>
+  <section class="card">
+    <div class="row" style="margin-bottom:12px">
+      <label class="switch"><input type="checkbox" id="waAutoReply" onchange="waToggleAuto(this.checked)"><span class="sl"></span></label>
+      <span><b>AI auto-reply</b> <span class="pill teal">rule-based, not trained ML</span><br>
+      <span class="muted">On thakle customer message ele keyword rule diye auto reply jabe (simulator e).</span></span>
+      <span style="flex:1"></span>
+      <button class="ghost" onclick="waSimulateCustomer()">▶ Simulate customer message</button>
+    </div>
+    <div class="wa-wrap">
+      <div class="wa-list" id="waList"></div>
+      <div class="wa-main">
+        <div class="wa-head" id="waHead">Conversation select korun</div>
+        <div class="wa-msgs" id="waMsgs"></div>
+        <div style="padding:8px 10px 0" class="row" id="waQuick"></div>
+        <div class="wa-compose">
+          <input type="text" id="waInput" placeholder="Reply likhun (simulator)..." onkeydown="if(event.key==='Enter')waSend()">
+          <button class="green" onclick="waSend()">Send</button>
+        </div>
+      </div>
+    </div>
+    <p class="muted">Quick template e click korle reply box e boshe. Customer message simulate kore dekhun auto-reply kaj kore kina (price / delivery / time keyword try korun).</p>
+  </section>
+</section>
+
+<!-- ============ WALKIE-TALKIE ============ -->
+<section class="view" id="view-walkie">
+  <div class="viewhead"><h2>Walkie-talkie <span class="pill sample">placeholder — not built yet</span></h2>
+  <p class="sub">Push-to-talk voice ekhono banano hoy nai. Sotti bolte, er jonno realtime voice infrastructure lagbe.</p></div>
+  <section class="card" style="text-align:center;padding:34px 18px">
+    <div style="font-size:54px">🎙</div>
+    <h2>Push-to-talk ekhono live na</h2>
+    <p class="muted" style="max-width:62ch;margin:0 auto">Walkie-talkie mane staff phone theke button chepe dhore kotha bolbe, team shunbe. Er jonno lagbe: realtime voice server (WebRTC / SFU), push notification diye phone jagano, background audio permission, ar bhalo network handling. Eigula chara button ta kaj korbe na — tai ekhane fake button deya hoy nai.</p>
+    <p></p>
+    <button disabled>Push to talk (coming later)</button>
+    <p class="muted">Channel plan (sample): Sales team · Delivery team · Manager broadcast. Voice infra ready hole ekhanei live hobe.</p>
+  </section>
+  <section class="card">
+    <h2>Ja ja lagbe / what it needs</h2>
+    <table><tbody>
+      <tr><td><b>Realtime voice server</b></td><td>WebRTC SFU (jemon LiveKit) — voice stream team er kache pouchate</td></tr>
+      <tr><td><b>Push wake-up</b></td><td>Phone lock thakleo PTT alert paowar jonno FCM push</td></tr>
+      <tr><td><b>App permission</b></td><td>Microphone + background audio — Android e bishesh care lagbe</td></tr>
+      <tr><td><b>Cost</b></td><td>Voice bandwidth khoroch — plan er Pro tier e ashar kotha</td></tr>
+    </tbody></table>
+  </section>
+</section>
+
+<!-- ============ REPORTS ============ -->
+<section class="view" id="view-reports">
+  <div class="viewhead"><h2>Reports — রিপোর্ট</h2>
+  <p class="sub">Call statistics, talk time, team performance — shob hisab current call data theke.</p></div>
+  <section class="cards" id="reportKpis"></section>
+  <div class="grid2">
+    <section class="card">
+      <h2>Call statistics — last 7 days</h2>
+      <div id="reportWeekBars"></div>
+      <div class="legend"><span><i style="background:#1F7A4D"></i>Answered</span>
+      <span><i style="background:#0F2B46"></i>Outgoing</span>
+      <span><i style="background:#B3261E"></i>Missed</span></div>
+    </section>
+    <section class="card">
+      <h2>Calls by type</h2>
+      <div id="reportDonut"></div>
+      <div id="reportTypeLegend"></div>
+    </section>
+  </div>
+  <div class="grid2">
+    <section class="card"><h2>Talk time by staff</h2><div id="reportTalkBars"></div></section>
+    <section class="card"><h2>Usage</h2><div id="reportUsage"></div></section>
+  </div>
+  <section class="card">
+    <h2>Leaderboard</h2><p class="sub">Talk time onujayi sajano / ranked by talk time</p>
+    <div id="leaderboard"></div>
+  </section>
+  <section class="card">
+    <h2>Team / staff analytics</h2>
+    <div class="scrollx"><table>
+      <thead><tr><th>Staff</th><th>Total</th><th>Answered</th><th>Outgoing</th><th>Missed</th><th>Answer rate</th><th>Avg duration</th><th>Talk time</th></tr></thead>
+      <tbody id="reportStaffRows"></tbody>
+    </table></div>
+    <p></p>
+    <div class="row"><button class="ghost" onclick="exportCallsCsv()">Call log CSV download</button>
+    <span class="muted">Current call data CSV hishebe nambe.</span></div>
+  </section>
+</section>
+
+<!-- ============ PLAN & BILLING ============ -->
+<section class="view" id="view-billing">
+  <div class="viewhead"><h2>Plan &amp; billing</h2>
+  <p class="sub">Per-device plan ba team-flat — jeta subidha. Ekhane billing sample: ashol payment ekhono neya hoy na.</p></div>
+  <section class="card">
+    <div class="row"><span><b>Current plan:</b> <span id="currentPlanLabel">Free trial</span></span>
+    <span class="pill sample" id="trialPill">trial — sample</span>
+    <span style="flex:1"></span>
+    <label class="muted">Device count
+      <input type="number" id="billDevices" value="5" min="1" max="500" style="width:90px;display:inline-block;margin-left:8px" oninput="renderBilling()"></label>
+    </div>
+    <p class="muted" id="billSummary"></p>
+  </section>
+  <div class="plans" id="planCards"></div>
+  <section class="card">
+    <h2>Billing history <span class="pill sample">sample</span></h2>
+    <div id="billHistory"></div>
+    <p class="muted">Payment method (bKash / card) pilot er porer phase e ashbe. Ekhon plan select korle shudhu demo state bodlay — taka kate na.</p>
+  </section>
+</section>
+
+<!-- ============ INTEGRATIONS ============ -->
+<section class="view" id="view-integrations">
+  <div class="viewhead"><h2>Integrations</h2>
+  <p class="sub">Telegram alert real (workspace admin hole Dashboard er Workspace section theke set korun). API key / webhook ekhane sample UI.</p></div>
+  <div class="grid2">
+    <section class="card">
+      <h2>Telegram missed-call alert</h2>
+      <p class="muted">Missed call hole manager er Telegram e alert jay. Real config: Dashboard → Workspace → admin login → Telegram section. Niche sample field — ekhane save korle shudhu demo state e thake.</p>
+      <p class="fieldlabel">Bot token (sample field)</p>
+      <input type="password" id="intTgToken" placeholder="BotFather theke paowa token">
+      <p></p>
+      <p class="fieldlabel">Chat ID</p>
+      <input type="text" id="intTgChat" placeholder="Chat ID">
+      <p></p>
+      <div class="row"><button class="green" onclick="saveIntTelegram()">Save (demo)</button>
+      <button class="ghost" onclick="testIntTelegram()">Test alert (simulate)</button>
+      <span class="muted" id="intTgMsg"></span></div>
+    </section>
+    <section class="card">
+      <h2>API key <span class="pill sample">sample</span></h2>
+      <p class="muted">Nijer software theke call data porte API key lagbe (pilot er pore). Ekhane generate kora key sample — kothao kaj korbe na.</p>
+      <div class="tokenbox" id="apiKeyBox">Ekhono key banano hoy nai / no key yet</div>
+      <p></p>
+      <div class="row"><button onclick="genApiKey()">Generate sample key</button>
+      <button class="ghost" onclick="copyApiKey()">Copy</button>
+      <span class="muted" id="apiKeyMsg"></span></div>
+      <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
+      <h2>Webhook <span class="pill sample">sample</span></h2>
+      <p class="muted">Notun missed call hole apnar server e POST jabe (plan). URL save kore test payload simulate korun.</p>
+      <input type="url" id="webhookUrl" placeholder="https://your-server.example.com/callproof-hook">
+      <p></p>
+      <div class="row"><button class="green" onclick="saveWebhook()">Save webhook (demo)</button>
+      <button class="ghost" onclick="testWebhook()">Test payload (simulate)</button></div>
+      <div id="webhookResult" style="margin-top:10px"></div>
+    </section>
+  </div>
+  <section class="card">
+    <h2>Coming integrations</h2>
+    <table><tbody>
+      <tr><td><b>WhatsApp Business API</b></td><td>Real WhatsApp inbox — ekhon simulator ache</td><td><span class="pill sample">planned</span></td></tr>
+      <tr><td><b>SMS gateway</b></td><td>Real bulk SMS — ekhon simulated queue ache</td><td><span class="pill sample">planned</span></td></tr>
+      <tr><td><b>Google Sheets export</b></td><td>Call log sheet e auto sync</td><td><span class="pill sample">planned</span></td></tr>
+      <tr><td><b>Telegram alert</b></td><td>Missed call alert manager er Telegram e</td><td><span class="pill real">live in pilot</span></td></tr>
+    </tbody></table>
+  </section>
+</section>
+
+<!-- ============ ACCESS LOG ============ -->
+<section class="view" id="view-accesslog">
+  <div class="viewhead"><h2>Access log</h2>
+  <p class="sub">Ke kokhon dashboard e dhuklo, ki korlo. Sample entry + ei session er kichu action.</p></div>
+  <section class="card">
+    <div class="row" style="margin-bottom:10px">
+      <input type="search" id="accessSearch" placeholder="Naam ba action search" style="flex:1;min-width:200px">
+      <button class="ghost" onclick="exportAccessCsv()">CSV download</button>
+    </div>
+    <div class="scrollx"><table>
+      <thead><tr><th>Time</th><th>User</th><th>Action</th><th class="hide-sm">Details</th></tr></thead>
+      <tbody id="accessRows"></tbody>
+    </table></div>
+  </section>
+</section>
+
+<!-- ============ DELETION LOG ============ -->
+<section class="view" id="view-deletionlog">
+  <div class="viewhead"><h2>Deletion log</h2>
+  <p class="sub">Ki delete holo, ke korlo — proof thake. Ekhane kichu delete korle entry jog hobe.</p></div>
+  <section class="card">
+    <div class="scrollx"><table>
+      <thead><tr><th>Time</th><th>Deleted item</th><th>Deleted by</th><th class="hide-sm">Reason / note</th></tr></thead>
+      <tbody id="deletionRows"></tbody>
+    </table></div>
+  </section>
+</section>
+
+<!-- ============ SETTINGS ============ -->
+<section class="view" id="view-settings">
+  <div class="viewhead"><h2>Settings</h2>
+  <p class="sub">Business profile, notification, ar demo data control.</p></div>
+  <div class="grid2">
+    <section class="card">
+      <h2>Business profile</h2>
+      <div class="formgrid" style="grid-template-columns:1fr">
+        <label>Business name<input type="text" id="setBizName" placeholder="Business er naam"></label>
+        <label>Timezone<select id="setTz" style="width:100%"><option>Asia/Dhaka</option><option>Asia/Kolkata</option><option>UTC</option></select></label>
+        <label>Language / ভাষা<select id="setLang" style="width:100%"><option>Bangla + English</option><option>English</option><option>বাংলা</option></select></label>
+      </div>
+      <p></p>
+      <div class="row"><button class="green" onclick="saveSettings()">Save settings</button>
+      <span class="muted" id="setMsg"></span></div>
+    </section>
+    <section class="card">
+      <h2>Notifications</h2>
+      <div id="notifyRows"></div>
+      <p class="muted">Telegram alert real config Dashboard er Workspace section e (admin). Baki gula demo toggle.</p>
+    </section>
+  </div>
+  <section class="card">
+    <h2>Privacy — office SIM only</h2>
+    <p class="muted">CallProof shudhu office SIM er call proof rakhe. Personal SIM er call, message, photo — kichui track hoy na. Staff ke invite korar age eta bujhiye bolun.</p>
+  </section>
+  <section class="card">
+    <h2>Demo data control</h2>
+    <p class="muted">Ekhane ja add/edit koren ta ei browser ei save thake (localStorage, demo state). Reset korle sample data fire ashbe.</p>
+    <div class="row">
+      <button class="ghost" onclick="exportCallsCsv()">Call data CSV download</button>
+      <button class="danger" onclick="resetDemoState()">Reset demo data</button>
+      <span class="muted" id="resetMsg"></span>
+    </div>
+  </section>
+</section>
+
 </main>
-<footer>CallProof BD pilot — office SIM only, personal SIM kokhono track hoy na. Sample data diye demo; nijer team er jonno workspace connect korun.</footer>
+</div>
+<footer>CallProof BD pilot — office SIM only, personal SIM kokhono track hoy na. Sample data diye demo; nijer team er jonno workspace connect korun. WhatsApp inbox simulator, bulk SMS simulated, live tracking sample placeholder — ja real na, ta label kora ache.</footer>
+<div class="toast" id="toast"></div>
 <script>
 // ---- pure logic (same as tests/logic.js, inlined so this file is self-contained) ----
 function normalizeNumber(n){return String(n||"").replace(/[^\d+]/g,"").replace(/^\+880/,"0").replace(/^880(?=1)/,"0");}
@@ -214,78 +1020,1352 @@ function parseImport(text){
   return calls.map(c=>({staff:c.staff||staff,number:String(c.number||""),name:c.name||"",
     type:c.type||"other",timestamp:Number(c.timestamp)||0,durationSec:Number(c.durationSec)||0}));
 }
-// ---- demo data: 5 staff, ajker diner realistic BD sales calls ----
+// ---- demo data: 5 staff, last 7 days of realistic BD sales calls (deterministic) ----
+const DEMO_STAFF=["Rahim Uddin","Karim Sheikh","Fatema Begum","Ariful Islam","Sumon Das"];
+const DEMO_NUMBERS=[
+  ["01712345678","Dhaka Traders"],["01911112222","Chattogram Mart"],["01799990000","Rajshahi Store"],
+  ["01322224444","Cumilla Shop"],["01633334444","Nusrat Enterprise"],["01944445555","Khulna Bazar"],
+  ["01377778888","Sylhet Distribution"],["01788889999","Barisal Traders"],["01833335555","Narayanganj Mart"],
+  ["01898765432",""],["01555556666",""],["01822223333",""],["01666667777",""],["01766668888",""],
+  ["01500001111",""],["01999998888","Spam caller"],["01611119999","Gazipur Wholesale"],
+  ["01877770000","Mymensingh Store"],["01933332222","Rangpur Bazar"],["01755551111",""]
+];
 function demoData(){
-  const now=new Date(); now.setMinutes(0,0,0);
-  const at=(h,m)=>{const d=new Date(now);d.setHours(h,m,0,0);return d.getTime();};
-  const C=(staff,number,name,type,h,m,dur)=>({staff,number,name,type,timestamp:at(h,m),durationSec:dur});
-  return [
-    C("Rahim Uddin","01712345678","Dhaka Traders","incoming",9,5,320),
-    C("Rahim Uddin","01898765432","","missed",9,20,0),
-    C("Rahim Uddin","01898765432","","outgoing",9,26,145),
-    C("Rahim Uddin","01633334444","Nusrat Enterprise","outgoing",10,10,210),
-    C("Karim Sheikh","01911112222","Chattogram Mart","incoming",9,40,480),
-    C("Karim Sheikh","01555556666","","missed",10,5,0),
-    C("Karim Sheikh","01377778888","Sylhet Distribution","outgoing",11,0,95),
-    C("Fatema Begum","01799990000","Rajshahi Store","incoming",9,15,260),
-    C("Fatema Begum","01822223333","","missed",10,30,0),
-    C("Fatema Begum","01822223333","","outgoing",10,38,180),
-    C("Fatema Begum","01944445555","Khulna Bazar","incoming",12,5,150),
-    C("Ariful Islam","01666667777","","missed",9,50,0),
-    C("Ariful Islam","01788889999","Barisal Traders","outgoing",10,45,240),
-    C("Ariful Islam","01500001111","","rejected",11,20,0),
-    C("Sumon Das","01322224444","Cumilla Shop","incoming",10,0,390),
-    C("Sumon Das","01766668888","","missed",11,35,0),
-    C("Sumon Das","01833335555","Narayanganj Mart","outgoing",12,20,120)
-  ];
+  let seed=42;
+  const rnd=()=>{seed=(seed*1103515245+12345)%2147483648;return seed/2147483648;};
+  const pick=a=>a[Math.floor(rnd()*a.length)];
+  const out=[];
+  for(let day=6;day>=0;day--){
+    const perStaff=day===0?6:4+Math.floor(rnd()*3);
+    for(const staff of DEMO_STAFF){
+      for(let i=0;i<perStaff;i++){
+        const d=new Date();d.setDate(d.getDate()-day);
+        d.setHours(9+Math.floor(rnd()*10),Math.floor(rnd()*60),0,0);
+        if(day===0&&d.getTime()>Date.now())d.setTime(Date.now()-Math.floor(rnd()*50+5)*60000);
+        const [number,name]=pick(DEMO_NUMBERS);
+        const r=rnd();
+        const type=r<0.44?"incoming":r<0.79?"outgoing":r<0.94?"missed":"rejected";
+        const dur=(type==="incoming"||type==="outgoing")?45+Math.floor(rnd()*520):0;
+        out.push({staff,number,name,type,timestamp:d.getTime(),durationSec:dur});
+        // many missed calls get a callback 5-40 min later
+        if(type==="missed"&&rnd()<0.62){
+          out.push({staff,number,name,type:"outgoing",
+            timestamp:d.getTime()+(5+Math.floor(rnd()*35))*60000,
+            durationSec:60+Math.floor(rnd()*240)});
+        }
+      }
+    }
+  }
+  // a few guaranteed fresh pending callbacks today so the board is never empty in demo
+  const now=Date.now();
+  out.push({staff:"Karim Sheikh",number:"01555556666",name:"",type:"missed",timestamp:now-18*60000,durationSec:0});
+  out.push({staff:"Ariful Islam",number:"01666667777",name:"",type:"missed",timestamp:now-42*60000,durationSec:0});
+  out.push({staff:"Sumon Das",number:"01766668888",name:"",type:"missed",timestamp:now-65*60000,durationSec:0});
+  out.push({staff:"Rahim Uddin",number:"01712345678",name:"Dhaka Traders",type:"incoming",timestamp:now-12*60000,durationSec:320});
+  return out.sort((a,b)=>a.timestamp-b.timestamp);
 }
+// ---- demo state (client-side additions; guarded localStorage) ----
+function dstr(offset){const d=new Date();d.setDate(d.getDate()+offset);
+  return d.toISOString().slice(0,10);}
+function defaultDB(){
+  return {
+    contacts:[
+      {id:1,name:"Abdul Karim",phone:"01712345678",company:"Dhaka Traders",source:"Call",tag:"VIP"},
+      {id:2,name:"Shahidul Islam",phone:"01911112222",company:"Chattogram Mart",source:"WhatsApp",tag:"Regular"},
+      {id:3,name:"Rokeya Sultana",phone:"01799990000",company:"Rajshahi Store",source:"Referral",tag:"Regular"},
+      {id:4,name:"Tanvir Ahmed",phone:"01322224444",company:"Cumilla Shop",source:"Facebook",tag:"New"},
+      {id:5,name:"Nusrat Jahan",phone:"01633334444",company:"Nusrat Enterprise",source:"Call",tag:"VIP"},
+      {id:6,name:"Babul Mia",phone:"01944445555",company:"Khulna Bazar",source:"Walk-in",tag:"Regular"},
+      {id:7,name:"Faruk Hossain",phone:"01377778888",company:"Sylhet Distribution",source:"Website",tag:"New"},
+      {id:8,name:"Selim Reza",phone:"01788889999",company:"Barisal Traders",source:"Call",tag:"Regular"},
+      {id:9,name:"Mizanur Rahman",phone:"01833335555",company:"Narayanganj Mart",source:"WhatsApp",tag:"VIP"},
+      {id:10,name:"Hasan Ali",phone:"01611119999",company:"Gazipur Wholesale",source:"Referral",tag:"New"}
+    ],
+    deals:[
+      {id:1,title:"Dhaka Traders — monthly order",value:85000,owner:"Rahim Uddin",source:"Call",stage:"Proposal"},
+      {id:2,title:"Chattogram Mart — new outlet supply",value:120000,owner:"Karim Sheikh",source:"WhatsApp",stage:"Qualified"},
+      {id:3,title:"Rajshahi Store — Eid stock",value:45000,owner:"Fatema Begum",source:"Referral",stage:"Contacted"},
+      {id:4,title:"Cumilla Shop — first order",value:18000,owner:"Sumon Das",source:"Facebook",stage:"New"},
+      {id:5,title:"Nusrat Enterprise — credit line",value:200000,owner:"Rahim Uddin",source:"Call",stage:"Qualified"},
+      {id:6,title:"Khulna Bazar — weekly delivery",value:32000,owner:"Fatema Begum",source:"Walk-in",stage:"Won"},
+      {id:7,title:"Sylhet Distribution — trial order",value:26000,owner:"Karim Sheikh",source:"Website",stage:"New"},
+      {id:8,title:"Barisal Traders — restock",value:54000,owner:"Ariful Islam",source:"Call",stage:"Contacted"},
+      {id:9,title:"Narayanganj Mart — bulk deal",value:150000,owner:"Sumon Das",source:"WhatsApp",stage:"Proposal"},
+      {id:10,title:"Gazipur Wholesale — price quote",value:67000,owner:"Ariful Islam",source:"Referral",stage:"Lost"}
+    ],
+    devices:[
+      {id:1,device:"Samsung A15",staff:"Rahim Uddin",sim:"01712-XXXX78",app:"v0.3.1",battery:82,syncMin:4,active:true},
+      {id:2,device:"Xiaomi Redmi 13",staff:"Karim Sheikh",sim:"01898-XXXX32",app:"v0.3.1",battery:64,syncMin:9,active:true},
+      {id:3,device:"Samsung A05",staff:"Fatema Begum",sim:"01944-XXXX55",app:"v0.3.0",battery:47,syncMin:22,active:true},
+      {id:4,device:"Realme C53",staff:"Ariful Islam",sim:"01666-XXXX77",app:"v0.3.1",battery:91,syncMin:2,active:true},
+      {id:5,device:"Xiaomi Redmi 12",staff:"Sumon Das",sim:"01322-XXXX44",app:"v0.3.1",battery:18,syncMin:58,active:true}
+    ],
+    departments:["Sales","Delivery","Support","Accounts"],
+    branches:["Dhaka (Motijheel)","Chattogram","Khulna"],
+    staffDir:[
+      {name:"Rahim Uddin",role:"Senior Sales Executive",dept:"Sales",branch:"Dhaka (Motijheel)",sim:"01712-XXXX78"},
+      {name:"Karim Sheikh",role:"Sales Executive",dept:"Sales",branch:"Chattogram",sim:"01898-XXXX32"},
+      {name:"Fatema Begum",role:"Sales Executive",dept:"Sales",branch:"Dhaka (Motijheel)",sim:"01944-XXXX55"},
+      {name:"Ariful Islam",role:"Field Officer",dept:"Delivery",branch:"Dhaka (Motijheel)",sim:"01666-XXXX77"},
+      {name:"Sumon Das",role:"Support Executive",dept:"Support",branch:"Khulna",sim:"01322-XXXX44"}
+    ],
+    assignments:[
+      {id:1,title:"Dhaka Traders ke callback — order confirm",staff:"Rahim Uddin",due:dstr(0),priority:"High",status:"Pending"},
+      {id:2,title:"Chattogram Mart visit — new outlet",staff:"Karim Sheikh",due:dstr(1),priority:"Normal",status:"Pending"},
+      {id:3,title:"Khulna Bazar payment follow-up",staff:"Fatema Begum",due:dstr(0),priority:"High",status:"In progress"},
+      {id:4,title:"Gazipur Wholesale delivery check",staff:"Ariful Islam",due:dstr(2),priority:"Normal",status:"Pending"},
+      {id:5,title:"Missed call list clear kora",staff:"Sumon Das",due:dstr(-1),priority:"Normal",status:"Done"}
+    ],
+    hours:[["Saturday","09:00","18:00",true],["Sunday","09:00","18:00",true],["Monday","09:00","18:00",true],
+      ["Tuesday","09:00","18:00",true],["Wednesday","09:00","18:00",true],["Thursday","09:00","18:00",true],
+      ["Friday","09:00","13:00",false]],
+    holidays:[
+      {id:1,name:"Eid-ul-Fitr (sample date)",date:dstr(38)},
+      {id:2,name:"Pohela Boishakh",date:dstr(96)},
+      {id:3,name:"Weekly off — Friday (half day)",date:dstr(3)}
+    ],
+    geofences:[
+      {id:1,name:"Motijheel office zone",radius:500},
+      {id:2,name:"Karwan Bazar market zone",radius:800},
+      {id:3,name:"Uttara delivery zone",radius:1200}
+    ],
+    fieldUpdates:[
+      {id:1,title:"Shop visit — Dhaka Traders",staff:"Rahim Uddin",loc:"Motijheel, Dhaka",note:"Order confirm, ৳85,000. Photo proof sample.",when:"Ajke 11:20 AM",hue:168},
+      {id:2,title:"Delivery proof — Khulna Bazar",staff:"Ariful Islam",loc:"Khulna",note:"Mal bujhiye deya hoyeche, sign neya.",when:"Ajke 10:05 AM",hue:205},
+      {id:3,title:"New shop survey — Gazipur",staff:"Sumon Das",loc:"Gazipur",note:"Notun dokaan, price list diyechi.",when:"Gotokal 4:40 PM",hue:32},
+      {id:4,title:"Stock check — Chattogram Mart",staff:"Karim Sheikh",loc:"Chattogram",note:"Stock kom, restock order asbe.",when:"Gotokal 1:15 PM",hue:262}
+    ],
+    expenses:[
+      {id:1,type:"income",amount:85000,cat:"Collection",staff:"Rahim Uddin",note:"Dhaka Traders payment",date:dstr(0)},
+      {id:2,type:"expense",amount:350,cat:"Transport",staff:"Ariful Islam",note:"Rickshaw + bus, Motijheel",date:dstr(0)},
+      {id:3,type:"expense",amount:200,cat:"Mobile recharge",staff:"Sumon Das",note:"Office SIM recharge",date:dstr(0)},
+      {id:4,type:"income",amount:32000,cat:"Collection",staff:"Fatema Begum",note:"Khulna Bazar weekly",date:dstr(-1)},
+      {id:5,type:"expense",amount:1200,cat:"Transport",staff:"Karim Sheikh",note:"Chattogram field visit",date:dstr(-1)},
+      {id:6,type:"expense",amount:450,cat:"Food",staff:"Rahim Uddin",note:"Client meeting cha-nasta",date:dstr(-2)},
+      {id:7,type:"income",amount:18500,cat:"Collection",staff:"Sumon Das",note:"Cumilla Shop first payment",date:dstr(-2)}
+    ],
+    blacklist:[
+      {id:1,number:"01999998888",reason:"Spam / loan offer call",added:dstr(-5)},
+      {id:2,number:"01600009999",reason:"Fraud try — OTP chaichilo",added:dstr(-12)}
+    ],
+    reminders:[
+      {id:1,title:"Khulna Bazar ke payment er jonno call",date:dstr(0),staff:"Fatema Begum",done:false},
+      {id:2,title:"Dhaka Traders order delivery confirm",date:dstr(1),staff:"Rahim Uddin",done:false},
+      {id:3,title:"Office SIM recharge — Sumon er phone",date:dstr(0),staff:"Sumon Das",done:false},
+      {id:4,title:"Weekly sales report manager ke pathano",date:dstr(-1),staff:"Karim Sheikh",done:true}
+    ],
+    templates:[
+      {id:1,name:"Missed call follow-up",text:"Assalamu alaikum {name}, apnar call ta miss hoye geche. Amra ekhoni callback korchi. — CallProof BD team"},
+      {id:2,name:"Order confirm",text:"Dhonnobad {name}! Apnar order confirm hoyeche. Delivery paben 2 diner moddhe."},
+      {id:3,name:"Payment reminder",text:"Assalamu alaikum {name}, apnar payment ta baki ache. Subidha moto porishodh korle khushi hobo."},
+      {id:4,name:"Eid offer",text:"Eid Mubarak {name}! Ei Eid e shob order e special discount. Call korun ajkei."},
+      {id:5,name:"Delivery update",text:"{name}, apnar mal delivery te ber hoyeche. Ajkei peye jaben inshaAllah."}
+    ],
+    notices:[
+      {id:1,title:"Friday half day — callback duty roster",body:"Shukrobar dupur porjonto office. Missed call board Sumon dekhbe, baki ra phone e available thakben.",when:dstr(-1)},
+      {id:2,title:"Notun price list effective",body:"Agami shoptaho theke notun price list. Purono quote thakle manager ke janaben.",when:dstr(-3)},
+      {id:3,title:"Office SIM personal kaje na",body:"Office SIM shudhu office call er jonno. Personal call personal SIM theke korun.",when:dstr(-6)}
+    ],
+    campaigns:[
+      {id:1,audience:"VIP tag contact",text:"Eid Mubarak! VIP customer der jonno special discount...",recipients:3,segments:1,status:"Sent (simulated)",when:dstr(-2)}
+    ],
+    waChats:[
+      {id:1,name:"Dhaka Traders",phone:"01712345678",unread:1,msgs:[
+        {from:"in",text:"Assalamu alaikum, kalke order ta ki pathano hobe?",time:"10:12 AM"},
+        {from:"out",text:"Wa alaikum assalam! Hya, kal sokale delivery ber hobe.",time:"10:15 AM"},
+        {from:"in",text:"Price list ta abar pathaben?",time:"11:02 AM"}]},
+      {id:2,name:"Chattogram Mart",phone:"01911112222",unread:0,msgs:[
+        {from:"in",text:"Notun outlet er jonno supply lagbe",time:"9:40 AM"},
+        {from:"out",text:"Obosshoi! Ami price list pathiye dichhi.",time:"9:44 AM"}]},
+      {id:3,name:"Rajshahi Store",phone:"01799990000",unread:2,msgs:[
+        {from:"in",text:"Delivery kokhon pabo?",time:"12:20 PM"},
+        {from:"in",text:"Ektu janaben please",time:"12:31 PM"}]},
+      {id:4,name:"Cumilla Shop",phone:"01322224444",unread:0,msgs:[
+        {from:"out",text:"Assalamu alaikum, first order er jonno dhonnobad!",time:"Yesterday"},
+        {from:"in",text:"Dhonnobad bhai, mal peyechi",time:"Yesterday"}]}
+    ],
+    waAutoReply:true,
+    accessLog:[
+      {time:dstr(0)+" 09:02",user:"Manager (admin)",action:"Login",details:"Dashboard khulechen"},
+      {time:dstr(0)+" 09:15",user:"Rahim Uddin",action:"App sync",details:"Device theke call sync"},
+      {time:dstr(-1)+" 17:40",user:"Manager (admin)",action:"Report dekha",details:"Leaderboard check"},
+      {time:dstr(-1)+" 11:05",user:"Fatema Begum",action:"App sync",details:"Device theke call sync"},
+      {time:dstr(-2)+" 10:22",user:"Manager (admin)",action:"Staff invite",details:"Notun invite code banano"}
+    ],
+    deletionLog:[
+      {time:dstr(-4)+" 15:10",item:"Contact — purono duplicate (01700000000)",by:"Manager (admin)",note:"Duplicate entry"},
+      {time:dstr(-9)+" 12:00",item:"Reminder — purono follow-up",by:"Sumon Das",note:"Kaj shesh, tai delete"}
+    ],
+    plan:"trial",
+    settings:{bizName:"",tz:"Asia/Dhaka",lang:"Bangla + English",
+      notify:{missed:true,daily:true,weekly:false,wa:false}},
+    integrations:{tgChat:"",apiKey:"",webhook:""},
+    claimed:[],
+    nextId:100
+  };
+}
+let DB=defaultDB();
+try{
+  const raw=localStorage.getItem("callproofDemoStateV1");
+  if(raw){const parsed=JSON.parse(raw);
+    if(parsed&&typeof parsed==="object")DB=Object.assign(defaultDB(),parsed);}
+}catch(e){/* storage unavailable — in-memory only */}
+function saveDB(){try{localStorage.setItem("callproofDemoStateV1",JSON.stringify(DB));}catch(e){}}
+function nid(){return DB.nextId++;}
 let calls=demoData();
 let mode="sample";           // "sample" (no server / public demo) or "live"
 let me=null;                 // {role, workspaceName, staffName} when connected
 let liveStaff=null;          // GET /api/staff result when live
 let selectedStaff="";
-const claimed=new Set();
+let currentView="dashboard";
+const claimed=new Set(DB.claimed||[]);
 const $=id=>document.getElementById(id);
 const fmtTime=ts=>new Date(ts).toLocaleString("en-GB",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"});
-const fmtDur=s=>s>=60?Math.floor(s/60)+"m "+(s%60)+"s":s+"s";
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmtDur=s=>s>=3600?Math.floor(s/3600)+"h "+Math.floor(s%3600/60)+"m":s>=60?Math.floor(s/60)+"m "+(s%60)+"s":s+"s";
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const taka=n=>"৳"+Number(n||0).toLocaleString("en-IN");
+let toastTimer=null;
+function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("show");
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),2600);}
+function logAccess(action,details){
+  DB.accessLog.unshift({time:new Date().toLocaleString("en-GB",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"}),
+    user:me?(me.staffName||me.role):"Manager (demo)",action,details:details||""});
+  saveDB();
+}
+function logDeletion(item,note){
+  DB.deletionLog.unshift({time:new Date().toLocaleString("en-GB",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"}),
+    item,by:me?(me.staffName||me.role):"Manager (demo)",note:note||""});
+  saveDB();
+}
+function staffNames(){
+  const fromCalls=[...new Set(calls.map(c=>c.staff))];
+  return fromCalls.length?fromCalls.sort():DEMO_STAFF.slice();
+}
+function fillStaffSelect(id,allowAll){
+  const el=$(id);if(!el)return;const cur=el.value;
+  el.innerHTML=(allowAll?'<option value="">Shob staff / All staff</option>':"")+
+    staffNames().map(s=>`<option ${s===cur?"selected":""}>${esc(s)}</option>`).join("");
+}
+function contactByNumber(number){
+  const n=normalizeNumber(number);
+  return DB.contacts.find(c=>normalizeNumber(c.phone)===n)||null;
+}
+function isBlacklisted(number){
+  const n=normalizeNumber(number);
+  return DB.blacklist.some(b=>normalizeNumber(b.number)===n);
+}
+function todayCalls(){
+  const t=new Date();t.setHours(0,0,0,0);
+  const list=calls.filter(c=>c.timestamp>=t.getTime());
+  return list.length?list:calls;
+}
+function last7Days(){
+  const days=[];
+  for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);d.setHours(0,0,0,0);
+    const next=d.getTime()+86400000;
+    const dayCalls=calls.filter(c=>c.timestamp>=d.getTime()&&c.timestamp<next);
+    days.push({label:d.toLocaleDateString("en-GB",{weekday:"short"}),
+      date:d.toLocaleDateString("en-GB",{day:"2-digit",month:"short"}),
+      incoming:dayCalls.filter(c=>c.type==="incoming").length,
+      outgoing:dayCalls.filter(c=>c.type==="outgoing").length,
+      missed:dayCalls.filter(c=>c.type==="missed").length,
+      total:dayCalls.length});}
+  return days;
+}
+function weekBarsHtml(days){
+  const max=Math.max(1,...days.map(d=>d.total));
+  return `<div class="bars">${days.map(d=>{
+    const h=v=>Math.round(100*v/max);
+    return `<div class="barcol"><span class="bv">${d.total}</span>
+      <div class="barstack" style="height:${Math.max(4,h(d.total))}%">
+        <div style="background:#1F7A4D;height:${d.total?100*d.incoming/d.total:0}%"></div>
+        <div style="background:#0F2B46;height:${d.total?100*d.outgoing/d.total:0}%"></div>
+        <div style="background:#B3261E;height:${d.total?100*d.missed/d.total:0}%"></div>
+      </div><span class="bl">${d.label}<br>${d.date}</span></div>`;}).join("")}</div>`;
+}
+function avgResponseMin(){
+  const sorted=[...calls].sort((a,b)=>a.timestamp-b.timestamp);const diffs=[];
+  for(const c of sorted){if(c.type!=="missed")continue;
+    const back=sorted.find(o=>o.type==="outgoing"&&normalizeNumber(o.number)===normalizeNumber(c.number)&&o.timestamp>c.timestamp);
+    if(back)diffs.push((back.timestamp-c.timestamp)/60000);}
+  return diffs.length?Math.round(diffs.reduce((a,b)=>a+b,0)/diffs.length):null;
+}
+// ---- core render (dashboard stats, callback board, leaderboard, call log) ----
 function render(){
-  const s=stats(calls);
+  const scope=todayCalls();
+  const s=stats(scope);
+  const isToday=scope!==calls;
+  $("dashScopeNote").textContent=(mode==="live"
+    ?"Live workspace data. ":"Sample data (7 diner demo call). ")
+    +(isToday?"Nicher hisab ajker.":"Nicher hisab shob call er (ajker call nai).")
+    +" Workspace connect korle apnar team er live data ekhane ashbe.";
   $("stats").innerHTML=[
-    ["Calls today",s.total,""],["Answered (incoming)",s.incoming,"good"],
+    ["Calls "+(isToday?"today":"(all)"),s.total,""],["Answered (incoming)",s.incoming,"good"],
     ["Missed",s.missed,"bad"],["Answer rate",s.answerRate+"%",s.answerRate>=80?"good":"bad"],
     ["Talk time",fmtDur(s.talkSec),""]
   ].map(([label,val,cls])=>`<div class="stat ${cls}"><span>${label}</span><b>${val}</b></div>`).join("");
   const pending=pendingCallbacks(calls);
-  $("board").innerHTML=pending.length?`<table><thead><tr><th>Number</th><th class="hide-sm">Kar phone e missed</th><th>Time</th><th></th></tr></thead><tbody>${
+  const badge=$("navCallbackBadge");
+  badge.style.display=pending.length?"":"none";badge.textContent=pending.length;
+  $("board").innerHTML=pending.length?`<div class="scrollx"><table><thead><tr><th>Number</th><th class="hide-sm">Kar phone e missed</th><th>Time</th><th></th></tr></thead><tbody>${
     pending.map(c=>{const key=c.number+"|"+c.timestamp;const isClaimed=claimed.has(key);
-      return `<tr><td><b>${esc(c.number)}</b>${c.name?" ("+esc(c.name)+")":""}</td><td class="hide-sm">${esc(c.staff)}</td>
+      const contact=contactByNumber(c.number);
+      const label=c.name||(contact?contact.company||contact.name:"");
+      return `<tr><td><b>${esc(c.number)}</b>${label?" ("+esc(label)+")":""}${isBlacklisted(c.number)?' <span class="pill red">blacklisted</span>':""}</td><td class="hide-sm">${esc(c.staff)}</td>
       <td>${fmtTime(c.timestamp)}</td>
       <td><button ${isClaimed?"disabled":""} onclick="claim('${key}')">${isClaimed?"Claimed ✓":"Claim korun"}</button></td></tr>`;}).join("")
-  }</tbody></table>`:`<p class="empty">Kono pending callback nai. Shob missed call e callback hoyeche. / All missed calls have been called back.</p>`;
-  $("leaderboard").innerHTML=`<table><thead><tr><th>#</th><th>Staff</th><th>Calls</th><th>Outgoing</th><th>Missed</th><th>Talk time</th></tr></thead><tbody>${
+  }</tbody></table></div>`:`<p class="empty">Kono pending callback nai. Shob missed call e callback hoyeche. / All missed calls have been called back.</p>`;
+  $("leaderboard").innerHTML=`<div class="scrollx"><table><thead><tr><th>#</th><th>Staff</th><th>Calls</th><th>Outgoing</th><th>Missed</th><th>Talk time</th></tr></thead><tbody>${
     leaderboard(calls).map((r,i)=>`<tr><td><span class="rank${i===0?" first":""}">${i+1}</span></td><td><b>${esc(r.staff)}</b></td><td>${r.total}</td><td>${r.outgoing}</td><td>${r.missed}</td><td>${fmtDur(r.talkSec)}</td></tr>`).join("")
-  }</tbody></table>`;
+  }</tbody></table></div>`;
   renderStaffList();
-  const staffList=[...new Set(calls.map(c=>c.staff))].sort();
-  const cur=$("staffFilter").value;
-  $("staffFilter").innerHTML=`<option value="">Shob staff / All staff</option>`+
-    staffList.map(s=>`<option ${s===cur?"selected":""}>${esc(s)}</option>`).join("");
-  const filter=$("staffFilter").value;
-  const shown=calls.filter(c=>!filter||c.staff===filter).sort((a,b)=>b.timestamp-a.timestamp);
-  $("callCount").textContent=shown.length+" call";
-  $("calls").innerHTML=shown.map(c=>`<tr><td>${esc(c.staff)}</td><td>${esc(c.number)}</td>
-    <td class="hide-sm">${esc(c.name||"—")}</td>
-    <td><span class="tag ${esc(c.type)}">${esc(c.type)}</span></td>
-    <td>${fmtTime(c.timestamp)}</td><td>${fmtDur(c.durationSec)}</td></tr>`).join("");
+  fillStaffSelect("staffFilter",true);
+  renderCallLog();
+  renderDashboard();
+  renderDropped();
 }
-function claim(key){claimed.add(key);render();}
-$("staffFilter").addEventListener("change",render);
+function renderCallLog(){
+  const filter=$("staffFilter").value;
+  const typeF=$("typeFilter")?$("typeFilter").value:"";
+  const q=($("callSearch")?$("callSearch").value:"").trim().toLowerCase();
+  const shown=calls.filter(c=>{
+    if(filter&&c.staff!==filter)return false;
+    if(typeF&&c.type!==typeF)return false;
+    if(q){const contact=contactByNumber(c.number);
+      const hay=(c.number+" "+(c.name||"")+" "+c.staff+" "+(contact?contact.name+" "+contact.company:"")).toLowerCase();
+      if(!hay.includes(q))return false;}
+    return true;
+  }).sort((a,b)=>b.timestamp-a.timestamp);
+  $("callCount").textContent=shown.length+" call";
+  $("calls").innerHTML=shown.length?shown.map(c=>{
+    const contact=contactByNumber(c.number);
+    const nameHtml=(c.name?esc(c.name)
+      :contact?esc(contact.name)+(contact.company?" · "+esc(contact.company):"")
+      :"—")+(contact?' <span class="pill teal">CRM match</span>':"");
+    return `<tr><td>${esc(c.staff)}</td><td>${esc(c.number)}${isBlacklisted(c.number)?' <span class="pill red">blacklisted</span>':""}</td>
+    <td class="hide-sm">${nameHtml}</td>
+    <td><span class="tag ${esc(c.type)}">${esc(c.type)}</span></td>
+    <td>${fmtTime(c.timestamp)}</td><td>${fmtDur(c.durationSec)}</td></tr>`;}).join("")
+    :`<tr><td colspan="6" class="muted">Ei filter e kono call nai.</td></tr>`;
+}
+function claim(key){claimed.add(key);DB.claimed=[...claimed];saveDB();render();toast("Callback claim hoyeche ✓");}
+$("staffFilter").addEventListener("change",renderCallLog);
+$("typeFilter").addEventListener("change",renderCallLog);
+$("callSearch").addEventListener("input",renderCallLog);
+function renderDashboard(){
+  const scope=todayCalls();const s=stats(scope);
+  const resp=avgResponseMin();
+  const known=new Set(DB.contacts.map(c=>normalizeNumber(c.phone)));
+  const newLeads=new Set(scope.filter(c=>!known.has(normalizeNumber(c.number))).map(c=>normalizeNumber(c.number))).size;
+  const pending=pendingCallbacks(calls).length;
+  $("dashKpis").innerHTML=[
+    ["Team size",staffNames().length+" staff","","Office SIM device "+DB.devices.filter(d=>d.active).length+" active"],
+    ["Avg callback response",resp===null?"—":resp+" min",resp!==null&&resp<=30?"good":"bad","Missed → callback gar somoy"],
+    ["New leads (unknown number)",newLeads,"teal","CRM e nai emon number theke call"],
+    ["Pending callback",pending,pending?"bad":"good","Board e claim korun"]
+  ].map(([label,val,cls,small])=>`<div class="stat ${cls}"><span>${label}</span><b>${val}</b><small>${small}</small></div>`).join("");
+  $("dashWeekBars").innerHTML=weekBarsHtml(last7Days());
+  const byType={incoming:0,outgoing:0,missed:0,rejected:0,other:0};
+  scope.forEach(c=>{byType[c.type]=(byType[c.type]||0)+1;});
+  const maxT=Math.max(1,...Object.values(byType));
+  const colors={incoming:"#1F7A4D",outgoing:"#0F2B46",missed:"#B3261E",rejected:"#E0A800",other:"#8FA9BE"};
+  $("dashTodayStatus").innerHTML=Object.keys(byType).map(k=>
+    `<div class="hbar"><span style="text-transform:capitalize">${k}</span>
+     <span class="track"><span class="fill" style="display:block;width:${100*byType[k]/maxT}%;background:${colors[k]}"></span></span>
+     <b>${byType[k]}</b></div>`).join("");
+  const planNames={trial:"Free trial",basic:"Basic — ৳200/device/month",advance:"Advance — ৳300/device/month",
+    pro:"Pro — ৳400/device/month",flat:"Team-flat — ৳2,999/month"};
+  $("dashPlan").innerHTML=`<p style="margin:0"><b>${esc(planNames[DB.plan]||DB.plan)}</b>
+    <span class="pill sample">sample billing</span></p>
+    <p class="muted" style="margin:4px 0 10px">${DB.devices.filter(d=>d.active).length} active device. Plan bodlate billing page e jan.</p>
+    <button class="ghost small" onclick="showView('billing')">Plan &amp; billing</button>`;
+  const pendingList=pendingCallbacks(calls).slice(0,4);
+  $("dashPending").innerHTML=pendingList.length?pendingList.map(c=>{
+    const contact=contactByNumber(c.number);
+    return `<p style="margin:6px 0"><b>${esc(c.number)}</b>${contact?" ("+esc(contact.company||contact.name)+")":""}
+      <span class="muted">· ${esc(c.staff)} · ${fmtTime(c.timestamp)}</span></p>`;}).join("")
+    :`<p class="empty">Kono pending callback nai ✓</p>`;
+  $("dashRecent").innerHTML=[...calls].sort((a,b)=>b.timestamp-a.timestamp).slice(0,5).map(c=>
+    `<p style="margin:6px 0"><span class="tag ${esc(c.type)}">${esc(c.type)}</span>
+     <b>${esc(c.number)}</b> <span class="muted">· ${esc(c.staff)} · ${fmtTime(c.timestamp)}</span></p>`).join("");
+}
+function renderDropped(){
+  const scope=todayCalls();
+  const dropped=scope.filter(c=>c.type==="rejected"||((c.type==="incoming")&&c.durationSec>0&&c.durationSec<10))
+    .sort((a,b)=>b.timestamp-a.timestamp);
+  $("droppedList").innerHTML=dropped.length?`<div class="scrollx"><table><thead><tr><th>Number</th><th>Staff</th><th>Type</th><th>Time</th></tr></thead><tbody>${
+    dropped.map(c=>`<tr><td><b>${esc(c.number)}</b>${c.name?" ("+esc(c.name)+")":""}</td><td>${esc(c.staff)}</td>
+    <td><span class="tag ${esc(c.type)}">${esc(c.type)}</span>${c.durationSec?" "+c.durationSec+"s":""}</td>
+    <td>${fmtTime(c.timestamp)}</td></tr>`).join("")}</tbody></table></div>`
+    :`<p class="muted">Ajke dropped/rejected call nai.</p>`;
+}
+// ---- live monitor (sample presence) ----
+const LIVE_STATE={};
+function renderLive(){
+  const names=staffNames();
+  const statuses=["on","idle","on","break","idle","off"];
+  $("liveGrid").innerHTML=names.map((name,i)=>{
+    if(!LIVE_STATE[name])LIVE_STATE[name]={status:statuses[i%statuses.length],
+      since:Date.now()-(3+i*4)*60000,number:DEMO_NUMBERS[i*3%DEMO_NUMBERS.length][0]};
+    const st=LIVE_STATE[name];
+    const mine=calls.filter(c=>c.staff===name);
+    const s=stats(mine);
+    const label={on:"Call e ache",idle:"Free / available",break:"Break e",off:"Offline"}[st.status];
+    const mins=Math.max(1,Math.round((Date.now()-st.since)/60000));
+    return `<div class="livecard">
+      <p style="margin:0"><span class="dotst ${st.status}"></span><b>${esc(name)}</b></p>
+      <p class="muted" style="margin:4px 0">${label}${st.status==="on"?" · "+esc(st.number):""} · ${mins} min dhore</p>
+      <p class="muted" style="margin:0">${s.total} call · ${s.missed} missed · talk ${fmtDur(s.talkSec)}</p>
+      <p style="margin:10px 0 0"><button class="ghost small" onclick="cycleLiveStatus('${esc(name).replace(/'/g,"\\'")}')">Status bodlan (sample)</button></p>
+    </div>`;}).join("");
+  $("liveFeed").innerHTML=[...calls].sort((a,b)=>b.timestamp-a.timestamp).slice(0,8).map(c=>
+    `<p style="margin:6px 0"><span class="tag ${esc(c.type)}">${esc(c.type)}</span>
+     <b>${esc(c.staff)}</b> · ${esc(c.number)}${c.name?" ("+esc(c.name)+")":""}
+     <span class="muted">· ${fmtTime(c.timestamp)} · ${fmtDur(c.durationSec)}</span></p>`).join("");
+}
+function cycleLiveStatus(name){
+  const order=["idle","on","break","off"];
+  const st=LIVE_STATE[name]||{status:"idle"};
+  st.status=order[(order.indexOf(st.status)+1)%order.length];
+  st.since=Date.now();LIVE_STATE[name]=st;renderLive();
+}
+function simulateIncoming(){
+  const staff=staffNames()[Math.floor(Math.random()*staffNames().length)];
+  const [number,name]=DEMO_NUMBERS[Math.floor(Math.random()*DEMO_NUMBERS.length)];
+  const missed=Math.random()<0.35;
+  calls.push({staff,number,name,type:missed?"missed":"incoming",
+    timestamp:Date.now(),durationSec:missed?0:60+Math.floor(Math.random()*240)});
+  LIVE_STATE[staff]={status:missed?"idle":"on",since:Date.now(),number};
+  render();renderLive();
+  $("liveNote").textContent="Sample call jog holo: "+staff+" · "+number+" ("+(missed?"missed":"answered")+")";
+  toast(missed?"Sample missed call — callback board e geche":"Sample incoming call jog holo");
+}
+// ---- AI insights (rule-based) ----
+function renderAI(){
+  const s=stats(calls);const pending=pendingCallbacks(calls);
+  const resp=avgResponseMin();
+  const board=leaderboard(calls);
+  $("aiKpis").innerHTML=[
+    ["Answer rate (7d)",s.answerRate+"%",s.answerRate>=80?"good":"bad"],
+    ["Pending callback",pending.length,pending.length?"bad":"good"],
+    ["Avg callback response",resp===null?"—":resp+" min",resp!==null&&resp<=30?"good":"bad"],
+    ["Top performer",board.length?board[0].staff.split(" ")[0]:"—","teal"]
+  ].map(([l,v,c])=>`<div class="stat ${c}"><span>${l}</span><b style="font-size:24px">${esc(v)}</b></div>`).join("");
+  const insights=[];
+  if(pending.length)insights.push(["warn","⚠ "+pending.length+" ta missed call er callback baki",
+    "Shobcheye purono ta "+fmtTime(pending[pending.length-1].timestamp)+". Callback board theke claim kore ekhoni call korun — deri hole customer onno dokane chole jabe."]);
+  else insights.push(["good","✓ Shob missed call e callback hoyeche","Ei obostha dhore rakhun. Board khali mane customer hariye jacche na."]);
+  if(s.answerRate<80)insights.push(["warn","Answer rate "+s.answerRate+"% — 80% er niche",
+    "Peak hour e ekjon extra staff phone er kache rakhun, ba callback duty roster banan."]);
+  else insights.push(["good","Answer rate "+s.answerRate+"% — bhalo","Team phone dhore. Missed holeo callback hocche kina board e nojor rakhun."]);
+  if(resp!==null)insights.push([resp<=30?"good":"warn","Gar callback response "+resp+" minute",
+    resp<=30?"30 minuter moddhe callback hocche — customer khushi thakar chance beshi."
+      :"30 minuter beshi deri hocche. Missed call alert (Telegram) on kore din jate sathe sathe jana jay."]);
+  const byHour={};calls.forEach(c=>{const h=new Date(c.timestamp).getHours();byHour[h]=(byHour[h]||0)+1;});
+  const peakHour=Object.keys(byHour).sort((a,b)=>byHour[b]-byHour[a])[0];
+  if(peakHour!==undefined)insights.push(["","Peak hour: "+peakHour+":00–"+peakHour+":59 ("+byHour[peakHour]+" call)",
+    "Ei somoy shob staff ke phone er kache thakte bolun; lunch break onno somoy nin."]);
+  if(board.length>1){
+    const low=board[board.length-1];
+    insights.push(["","Talk time e pichiye: "+low.staff+" ("+fmtDur(low.talkSec)+")",
+      "Tar missed call "+low.missed+" ta. Coaching lagbe naki workload beshi — kotha bole dekhun."]);
+  }
+  const unknown=new Set(calls.filter(c=>!contactByNumber(c.number)).map(c=>normalizeNumber(c.number)));
+  if(unknown.size)insights.push(["","CRM e nai emon "+unknown.size+" ta number theke call eseche",
+    "Eigula notun lead hote pare. CRM e add kore rakhle porer bar naam dekhabe (caller-ID match)."]);
+  const blHits=calls.filter(c=>isBlacklisted(c.number)).length;
+  if(blHits)insights.push(["warn","Blacklisted number theke "+blHits+" ta call",
+    "Spam number gula blacklist e ache — staff ke bolun eigula dhorar dorkar nai."]);
+  $("aiInsights").innerHTML=insights.map(([cls,title,body])=>
+    `<div class="insight ${cls}"><b>${esc(title)}</b><p class="muted" style="margin:4px 0 0">${esc(body)}</p></div>`).join("")
+    +`<p class="muted">Rule-based hisab — trained ML/LLM na. Data barle insight aro nikhut hobe.</p>`;
+  const hours=Object.keys(byHour).map(Number).sort((a,b)=>a-b);
+  const maxH=Math.max(1,...Object.values(byHour));
+  $("aiPeak").innerHTML=hours.map(h=>
+    `<div class="hbar"><span>${h}:00</span><span class="track"><span class="fill" style="display:block;width:${100*byHour[h]/maxH}%"></span></span><b>${byHour[h]}</b></div>`).join("");
+  const counts={};
+  calls.forEach(c=>{const n=normalizeNumber(c.number);
+    counts[n]=counts[n]||{number:c.number,name:c.name,count:0,missed:0};
+    counts[n].count++;if(c.type==="missed")counts[n].missed++;
+    if(c.name)counts[n].name=c.name;});
+  const repeat=Object.values(counts).sort((a,b)=>b.count-a.count).slice(0,6);
+  $("aiRepeat").innerHTML=`<div class="scrollx"><table><thead><tr><th>Number</th><th>Calls</th><th>Missed</th></tr></thead><tbody>${
+    repeat.map(r=>{const contact=contactByNumber(r.number);
+      return `<tr><td><b>${esc(r.number)}</b>${(r.name||contact)?" ("+esc(r.name||contact.company||contact.name)+")":""}</td><td>${r.count}</td><td>${r.missed}</td></tr>`;}).join("")
+  }</tbody></table></div>`;
+}
+// ---- devices ----
+function renderDevices(){
+  const active=DB.devices.filter(d=>d.active).length;
+  const lowBatt=DB.devices.filter(d=>d.active&&d.battery<25).length;
+  $("deviceKpis").innerHTML=[
+    ["Total device",DB.devices.length,""],["Active",active,"good"],
+    ["Low battery (<25%)",lowBatt,lowBatt?"bad":"good"],
+    ["Plan cost (Basic)",taka(active*200)+"/mo","teal"]
+  ].map(([l,v,c])=>`<div class="stat ${c}"><span>${l}</span><b style="font-size:24px">${esc(v)}</b></div>`).join("");
+  $("deviceRows").innerHTML=DB.devices.map(d=>`<tr>
+    <td><b>${esc(d.device)}</b></td><td>${esc(d.staff)}</td><td>${esc(d.sim)}</td>
+    <td class="hide-sm">${esc(d.app)}</td>
+    <td>${d.battery}%${d.battery<25?' <span class="pill red">low</span>':""}</td>
+    <td>${d.syncMin} min age</td>
+    <td>${d.active?'<span class="pill real">active</span>':'<span class="pill red">inactive</span>'}</td>
+    <td><button class="ghost small" onclick="toggleDevice(${d.id})">${d.active?"Deactivate":"Activate"}</button></td></tr>`).join("");
+}
+function toggleDevice(id){
+  const d=DB.devices.find(x=>x.id===id);if(!d)return;
+  d.active=!d.active;saveDB();renderDevices();renderDashboard();
+  toast(d.device+" "+(d.active?"active":"inactive")+" (sample)");
+}
+// ---- staff / departments / branches ----
+function renderStaffExtras(){
+  $("deptList").innerHTML=DB.departments.map((d,i)=>{
+    const count=DB.staffDir.filter(s=>s.dept===d).length;
+    return `<p style="margin:7px 0"><b>${esc(d)}</b> <span class="muted">· ${count} staff</span>
+      <button class="ghost small" style="float:right" onclick="removeDept(${i})">Remove</button></p>`;}).join("")
+    ||`<p class="muted">Kono department nai.</p>`;
+  $("branchList").innerHTML=DB.branches.map((b,i)=>{
+    const count=DB.staffDir.filter(s=>s.branch===b).length;
+    return `<p style="margin:7px 0"><b>${esc(b)}</b> <span class="muted">· ${count} staff</span>
+      <button class="ghost small" style="float:right" onclick="removeBranch(${i})">Remove</button></p>`;}).join("")
+    ||`<p class="muted">Kono branch nai.</p>`;
+  const lb={};leaderboard(calls).forEach(r=>lb[r.staff]=r.total);
+  $("staffDirRows").innerHTML=DB.staffDir.map(s=>`<tr><td><b>${esc(s.name)}</b></td><td>${esc(s.role)}</td>
+    <td>${esc(s.dept)}</td><td>${esc(s.branch)}</td><td>${esc(s.sim)}</td><td>${lb[s.name]||0}</td></tr>`).join("");
+}
+function addDept(){const v=$("deptName").value.trim();if(!v)return;
+  DB.departments.push(v);$("deptName").value="";saveDB();renderStaffExtras();toast("Department jog holo");}
+function removeDept(i){const name=DB.departments[i];DB.departments.splice(i,1);saveDB();
+  logDeletion("Department — "+name,"Staff page theke remove");renderStaffExtras();}
+function addBranch(){const v=$("branchName").value.trim();if(!v)return;
+  DB.branches.push(v);$("branchName").value="";saveDB();renderStaffExtras();toast("Branch jog holo");}
+function removeBranch(i){const name=DB.branches[i];DB.branches.splice(i,1);saveDB();
+  logDeletion("Branch — "+name,"Staff page theke remove");renderStaffExtras();}
+// ---- assignments ----
+function renderAssignments(){
+  fillStaffSelect("asgStaff",false);
+  if(!$("asgDue").value)$("asgDue").value=dstr(0);
+  const order={High:0,Normal:1,Low:2};
+  const list=[...DB.assignments].sort((a,b)=>(a.status==="Done")-(b.status==="Done")
+    ||order[a.priority]-order[b.priority]||a.due.localeCompare(b.due));
+  $("asgList").innerHTML=list.length?`<div class="scrollx"><table><thead><tr><th>Task</th><th>Staff</th><th>Due</th><th>Priority</th><th>Status</th><th></th></tr></thead><tbody>${
+    list.map(a=>`<tr><td>${a.status==="Done"?"<s>":"<b>"}${esc(a.title)}${a.status==="Done"?"</s>":"</b>"}</td>
+      <td>${esc(a.staff)}</td><td>${esc(a.due)}${a.due<dstr(0)&&a.status!=="Done"?' <span class="pill red">overdue</span>':""}</td>
+      <td>${a.priority==="High"?'<span class="pill red">High</span>':esc(a.priority)}</td>
+      <td><span class="pill ${a.status==="Done"?"real":a.status==="In progress"?"teal":"sample"}">${esc(a.status)}</span></td>
+      <td><button class="ghost small" onclick="cycleAssignment(${a.id})">Next status</button>
+      <button class="danger small" onclick="deleteAssignment(${a.id})">Delete</button></td></tr>`).join("")
+  }</tbody></table></div>`:`<p class="muted">Kono assignment nai.</p>`;
+}
+function addAssignment(){
+  const title=$("asgTitle").value.trim();
+  if(!title){$("asgMsg").textContent="Task likhun age.";return;}
+  DB.assignments.unshift({id:nid(),title,staff:$("asgStaff").value,
+    due:$("asgDue").value||dstr(0),priority:$("asgPriority").value,status:"Pending"});
+  $("asgTitle").value="";$("asgMsg").textContent="✅ Assignment jog holo.";
+  saveDB();renderAssignments();
+}
+function cycleAssignment(id){
+  const a=DB.assignments.find(x=>x.id===id);if(!a)return;
+  a.status=a.status==="Pending"?"In progress":a.status==="In progress"?"Done":"Pending";
+  saveDB();renderAssignments();
+}
+function deleteAssignment(id){
+  const a=DB.assignments.find(x=>x.id===id);
+  DB.assignments=DB.assignments.filter(x=>x.id!==id);saveDB();
+  if(a)logDeletion("Assignment — "+a.title,"Assignments page theke delete");
+  renderAssignments();
+}
+// ---- office hours / holidays ----
+function renderHours(){
+  $("hoursRows").innerHTML=DB.hours.map((h,i)=>`<div class="row" style="margin:8px 0">
+    <label class="switch"><input type="checkbox" id="hourOn${i}" ${h[3]?"checked":""}><span class="sl"></span></label>
+    <b style="width:96px">${esc(h[0])}</b>
+    <input type="time" id="hourFrom${i}" value="${esc(h[1])}" style="width:130px">
+    <span class="muted">theke</span>
+    <input type="time" id="hourTo${i}" value="${esc(h[2])}" style="width:130px">
+    <span class="muted">porjonto</span></div>`).join("");
+  $("holidayList").innerHTML=DB.holidays.length?DB.holidays.map(h=>
+    `<p style="margin:7px 0"><b>${esc(h.name)}</b> <span class="muted">· ${esc(h.date)}</span>
+     <button class="ghost small" style="float:right" onclick="deleteHoliday(${h.id})">Remove</button></p>`).join("")
+    :`<p class="muted">Kono holiday set kora nai.</p>`;
+}
+function saveHours(){
+  DB.hours=DB.hours.map((h,i)=>[h[0],$("hourFrom"+i).value||h[1],$("hourTo"+i).value||h[2],$("hourOn"+i).checked]);
+  saveDB();$("hoursMsg").textContent="✅ Office hours save holo (demo state).";
+  toast("Office hours save holo");
+}
+function addHoliday(){
+  const name=$("holName").value.trim(),date=$("holDate").value;
+  if(!name||!date){toast("Holiday naam ar date dutai lagbe");return;}
+  DB.holidays.push({id:nid(),name,date});DB.holidays.sort((a,b)=>a.date.localeCompare(b.date));
+  $("holName").value="";saveDB();renderHours();
+}
+function deleteHoliday(id){
+  const h=DB.holidays.find(x=>x.id===id);
+  DB.holidays=DB.holidays.filter(x=>x.id!==id);saveDB();
+  if(h)logDeletion("Holiday — "+h.name,"Office hours page theke remove");
+  renderHours();
+}
+// ---- live tracking (sample placeholder) ----
+function renderTracking(){
+  const pins=[["Rahim Uddin","Motijheel",38,42],["Karim Sheikh","Karwan Bazar",55,30],
+    ["Fatema Begum","Dhanmondi",26,62],["Ariful Islam","Uttara",68,18],["Sumon Das","Mirpur",18,28]];
+  $("mapPh").innerHTML=`<div class="river"></div>
+    <div class="road" style="left:0;top:44%;width:100%;height:14px;transform:rotate(-3deg)"></div>
+    <div class="road" style="left:46%;top:0;width:14px;height:100%;transform:rotate(4deg)"></div>
+    <div class="geofence" style="left:29%;top:24%;width:190px;height:190px"></div>
+    <div class="geofence" style="left:60%;top:4%;width:150px;height:150px"></div>
+    <span class="pill sample" style="position:absolute;left:10px;top:10px">SAMPLE MAP — real GPS na</span>`+
+    pins.map(([name,place,x,y])=>`<div class="pin" style="left:${x}%;top:${y}%">
+      <span class="plabel">${esc(name.split(" ")[0])} · ${esc(place)}</span><span class="pdot"></span></div>`).join("");
+  $("trackList").innerHTML=pins.map(([name,place],i)=>
+    `<p style="margin:7px 0"><span class="dotst on"></span><b>${esc(name)}</b>
+     <span class="muted">· ${esc(place)} · ${3+i*6} min age update (sample)</span></p>`).join("");
+  $("geofenceList").innerHTML=DB.geofences.length?DB.geofences.map(g=>
+    `<p style="margin:7px 0"><b>${esc(g.name)}</b> <span class="muted">· radius ${g.radius}m</span>
+     <button class="ghost small" style="float:right" onclick="deleteGeofence(${g.id})">Remove</button></p>`).join("")
+    :`<p class="muted">Kono geofence nai.</p>`;
+}
+function addGeofence(){
+  const name=$("geoName").value.trim();if(!name){toast("Zone er naam din");return;}
+  DB.geofences.push({id:nid(),name,radius:Number($("geoRadius").value)||500});
+  $("geoName").value="";saveDB();renderTracking();toast("Geofence jog holo (sample)");
+}
+function deleteGeofence(id){
+  const g=DB.geofences.find(x=>x.id===id);
+  DB.geofences=DB.geofences.filter(x=>x.id!==id);saveDB();
+  if(g)logDeletion("Geofence — "+g.name,"Tracking page theke remove");
+  renderTracking();
+}
+// ---- field updates ----
+function renderField(){
+  fillStaffSelect("fldStaff",false);
+  $("fieldGrid").innerHTML=DB.fieldUpdates.map(f=>`<div class="fieldcard">
+    <div class="fieldphoto" style="background:linear-gradient(135deg,hsl(${f.hue},45%,38%),hsl(${f.hue+40},55%,55%))">
+      <span>📷 SAMPLE PHOTO · ${esc(f.loc)}</span></div>
+    <div class="fbody"><b>${esc(f.title)}</b>
+      <p class="muted" style="margin:4px 0">${esc(f.staff)} · ${esc(f.when)}</p>
+      <p style="margin:0">${esc(f.note)}</p></div></div>`).join("")
+    ||`<p class="muted">Kono field update nai.</p>`;
+}
+function addFieldUpdate(){
+  const title=$("fldTitle").value.trim();
+  if(!title){$("fldMsg").textContent="Title likhun age.";return;}
+  DB.fieldUpdates.unshift({id:nid(),title,staff:$("fldStaff").value,
+    loc:$("fldLoc").value.trim()||"Dhaka",note:$("fldNote").value.trim()||"—",
+    when:"Ekhoni",hue:Math.floor(Math.random()*360)});
+  $("fldTitle").value="";$("fldLoc").value="";$("fldNote").value="";
+  $("fldMsg").textContent="✅ Field update post holo (sample photo placeholder shoho).";
+  saveDB();renderField();
+}
+// ---- expense & income ----
+function renderExpense(){
+  fillStaffSelect("expStaff",false);
+  const income=DB.expenses.filter(e=>e.type==="income").reduce((s,e)=>s+e.amount,0);
+  const expense=DB.expenses.filter(e=>e.type==="expense").reduce((s,e)=>s+e.amount,0);
+  $("expenseKpis").innerHTML=[
+    ["Total income / collection",taka(income),"good"],
+    ["Total expense",taka(expense),"bad"],
+    ["Net",taka(income-expense),income-expense>=0?"good":"bad"],
+    ["Entries",DB.expenses.length,""]
+  ].map(([l,v,c])=>`<div class="stat ${c}"><span>${l}</span><b style="font-size:24px">${esc(v)}</b></div>`).join("");
+  $("expenseList").innerHTML=DB.expenses.length?`<div class="scrollx"><table>
+    <thead><tr><th>Date</th><th>Type</th><th>Category</th><th>Staff</th><th class="hide-sm">Note</th><th>Amount</th><th></th></tr></thead><tbody>${
+    DB.expenses.map(e=>`<tr><td>${esc(e.date)}</td>
+      <td><span class="pill ${e.type==="income"?"real":"red"}">${e.type}</span></td>
+      <td>${esc(e.cat)}</td><td>${esc(e.staff)}</td><td class="hide-sm">${esc(e.note)}</td>
+      <td><b>${e.type==="income"?"+":"−"}${taka(e.amount)}</b></td>
+      <td><button class="danger small" onclick="deleteExpense(${e.id})">Delete</button></td></tr>`).join("")
+  }</tbody></table></div>`:`<p class="muted">Kono entry nai.</p>`;
+}
+function addExpense(){
+  const amount=Number($("expAmount").value);
+  if(!amount||amount<=0){$("expMsg").textContent="Thik amount din.";return;}
+  DB.expenses.unshift({id:nid(),type:$("expType").value,amount,
+    cat:$("expCat").value.trim()||"General",staff:$("expStaff").value,
+    note:$("expNote").value.trim(),date:dstr(0)});
+  $("expAmount").value="";$("expCat").value="";$("expNote").value="";
+  $("expMsg").textContent="✅ Entry jog holo.";
+  saveDB();renderExpense();
+}
+function deleteExpense(id){
+  const e=DB.expenses.find(x=>x.id===id);
+  DB.expenses=DB.expenses.filter(x=>x.id!==id);saveDB();
+  if(e)logDeletion(e.type+" entry — "+taka(e.amount)+" ("+e.cat+")","Expense page theke delete");
+  renderExpense();
+}
+// ---- CRM contacts ----
+let editingContactId=null;
+function renderCRM(){
+  const q=($("crmSearch").value||"").trim().toLowerCase();
+  const list=DB.contacts.filter(c=>!q||
+    (c.name+" "+c.phone+" "+c.company+" "+c.source+" "+c.tag).toLowerCase().includes(q));
+  $("crmCount").textContent=list.length+" contact";
+  $("crmRows").innerHTML=list.length?list.map(c=>{
+    const callCount=calls.filter(x=>normalizeNumber(x.number)===normalizeNumber(c.phone)).length;
+    return `<tr><td><b>${esc(c.name)}</b></td><td>${esc(c.phone)}</td>
+    <td class="hide-sm">${esc(c.company)}</td><td>${esc(c.source)}</td>
+    <td><span class="pill ${c.tag==="VIP"?"teal":c.tag==="New"?"sample":""}">${esc(c.tag)}</span></td>
+    <td>${callCount}</td>
+    <td><button class="ghost small" onclick="editContact(${c.id})">Edit</button>
+    <button class="danger small" onclick="deleteContact(${c.id})">Delete</button></td></tr>`;}).join("")
+    :`<tr><td colspan="7" class="muted">Ei search e contact nai.</td></tr>`;
+}
+$("crmSearch").addEventListener("input",renderCRM);
+function saveContact(){
+  const name=$("crmName").value.trim(),phone=$("crmPhone").value.trim();
+  if(!name||!phone){$("crmMsg").textContent="Naam ar phone dutai lagbe.";return;}
+  const dupe=DB.contacts.find(c=>normalizeNumber(c.phone)===normalizeNumber(phone)&&c.id!==editingContactId);
+  if(dupe){$("crmMsg").textContent="⚠ Ei number already ache: "+dupe.name+" ("+dupe.company+")";return;}
+  const data={name,phone,company:$("crmCompany").value.trim(),
+    source:$("crmSource").value,tag:$("crmTag").value.trim()||"Regular"};
+  if(editingContactId){
+    Object.assign(DB.contacts.find(c=>c.id===editingContactId),data);
+    $("crmMsg").textContent="✅ Contact update holo — call log e notun naam dekhabe.";
+  }else{
+    DB.contacts.unshift(Object.assign({id:nid()},data));
+    $("crmMsg").textContent="✅ Contact jog holo — ei number theke call ashle naam dekhabe.";
+  }
+  editingContactId=null;$("crmFormTitle").textContent="Notun contact / add contact";
+  $("crmSaveBtn").textContent="Save contact";
+  ["crmName","crmPhone","crmCompany","crmTag"].forEach(id=>$(id).value="");
+  saveDB();renderCRM();renderCallLog();
+}
+function editContact(id){
+  const c=DB.contacts.find(x=>x.id===id);if(!c)return;
+  editingContactId=id;
+  $("crmName").value=c.name;$("crmPhone").value=c.phone;
+  $("crmCompany").value=c.company;$("crmSource").value=c.source;$("crmTag").value=c.tag;
+  $("crmFormTitle").textContent="Contact edit korun — "+c.name;
+  $("crmSaveBtn").textContent="Update contact";
+  $("crmName").focus();
+}
+function deleteContact(id){
+  const c=DB.contacts.find(x=>x.id===id);
+  DB.contacts=DB.contacts.filter(x=>x.id!==id);saveDB();
+  if(c)logDeletion("Contact — "+c.name+" ("+c.phone+")","CRM theke delete");
+  renderCRM();renderCallLog();toast("Contact delete holo");
+}
+function crmLookupNow(){
+  const num=$("crmLookup").value.trim();
+  if(!num){$("crmLookupResult").textContent="Number likhun.";return;}
+  const c=contactByNumber(num);
+  const callCount=calls.filter(x=>normalizeNumber(x.number)===normalizeNumber(num)).length;
+  $("crmLookupResult").innerHTML=c
+    ?`✅ Match: <b>${esc(c.name)}</b> · ${esc(c.company)} · ${esc(c.tag)} · ${callCount} call history`
+    :`❌ CRM e nai — notun lead hote pare. ${callCount} call history ache. Niche form e add korun.`;
+}
+// ---- pipeline kanban ----
+const STAGES=["New","Contacted","Qualified","Proposal","Won","Lost"];
+let dragDealId=null;
+function renderPipeline(){
+  fillStaffSelect("dealOwner",false);
+  $("kanban").innerHTML=STAGES.map(stage=>{
+    const deals=DB.deals.filter(d=>d.stage===stage);
+    const total=deals.reduce((s,d)=>s+d.value,0);
+    return `<div class="kcol" ondragover="event.preventDefault();this.classList.add('dragover')"
+      ondragleave="this.classList.remove('dragover')"
+      ondrop="this.classList.remove('dragover');dropDeal('${stage}')">
+      <h3>${stage} <span class="pill">${deals.length}</span></h3>
+      <p class="muted" style="margin:0 0 6px">${taka(total)}</p>
+      ${deals.map(d=>`<div class="kcard" draggable="true" ondragstart="dragDealId=${d.id}">
+        <b>${esc(d.title)}</b>
+        <p class="muted" style="margin:4px 0">${taka(d.value)} · ${esc(d.owner)} · ${esc(d.source)}</p>
+        <div class="row">
+          <button class="ghost small" onclick="moveDeal(${d.id},-1)" ${stage==="New"?"disabled":""}>◀</button>
+          <button class="ghost small" onclick="moveDeal(${d.id},1)" ${stage==="Lost"?"disabled":""}>▶</button>
+          <button class="danger small" onclick="deleteDeal(${d.id})">Delete</button>
+        </div></div>`).join("")||'<p class="muted">Khali</p>'}
+    </div>`;}).join("");
+}
+function moveDeal(id,dir){
+  const d=DB.deals.find(x=>x.id===id);if(!d)return;
+  const i=STAGES.indexOf(d.stage)+dir;
+  if(i<0||i>=STAGES.length)return;
+  d.stage=STAGES[i];saveDB();renderPipeline();
+}
+function dropDeal(stage){
+  const d=DB.deals.find(x=>x.id===dragDealId);dragDealId=null;
+  if(!d)return;d.stage=stage;saveDB();renderPipeline();toast("Deal → "+stage);
+}
+function addDeal(){
+  const title=$("dealTitle").value.trim();
+  if(!title){$("dealMsg").textContent="Deal er naam likhun.";return;}
+  DB.deals.unshift({id:nid(),title,value:Number($("dealValue").value)||0,
+    owner:$("dealOwner").value,source:$("dealSource").value,stage:"New"});
+  $("dealTitle").value="";$("dealValue").value="";
+  $("dealMsg").textContent="✅ Deal New stage e jog holo.";
+  saveDB();renderPipeline();
+}
+function deleteDeal(id){
+  const d=DB.deals.find(x=>x.id===id);
+  DB.deals=DB.deals.filter(x=>x.id!==id);saveDB();
+  if(d)logDeletion("Deal — "+d.title,"Pipeline theke delete");
+  renderPipeline();
+}
+// ---- import clients CSV (real parser) ----
+function parseCsv(text){
+  const rows=[];let row=[],cell="",inQuotes=false;
+  const src=String(text).replace(/\r\n/g,"\n").replace(/\r/g,"\n");
+  for(let i=0;i<src.length;i++){
+    const ch=src[i];
+    if(inQuotes){
+      if(ch==='"'){if(src[i+1]==='"'){cell+='"';i++;}else inQuotes=false;}
+      else cell+=ch;
+    }else if(ch==='"')inQuotes=true;
+    else if(ch===","){row.push(cell);cell="";}
+    else if(ch==="\n"){row.push(cell);cell="";rows.push(row);row=[];}
+    else cell+=ch;
+  }
+  row.push(cell);rows.push(row);
+  return rows.filter(r=>r.some(c=>c.trim()!==""));
+}
+let csvParsed=[];
+function previewCsv(){
+  const finish=text=>{
+    const rows=parseCsv(text);
+    if(!rows.length){$("csvMsg").textContent="CSV khali.";return;}
+    let start=0,cols={name:0,phone:1,company:2,source:3};
+    const head=rows[0].map(c=>c.trim().toLowerCase());
+    if(head.some(h=>["name","phone","mobile","number","company","source"].includes(h))){
+      start=1;
+      head.forEach((h,i)=>{
+        if(h==="name")cols.name=i;
+        if(["phone","mobile","number"].includes(h))cols.phone=i;
+        if(h==="company")cols.company=i;
+        if(h==="source")cols.source=i;
+      });
+    }
+    csvParsed=rows.slice(start).map(r=>({
+      name:(r[cols.name]||"").trim(),phone:(r[cols.phone]||"").trim(),
+      company:(r[cols.company]||"").trim(),source:(r[cols.source]||"Import").trim()||"Import"
+    })).filter(c=>c.name||c.phone);
+    const existing=new Set(DB.contacts.map(c=>normalizeNumber(c.phone)));
+    const fresh=csvParsed.filter(c=>c.phone&&!existing.has(normalizeNumber(c.phone)));
+    $("csvPreview").innerHTML=csvParsed.length?`<div class="scrollx"><table>
+      <thead><tr><th>Name</th><th>Phone</th><th>Company</th><th>Source</th><th>Status</th></tr></thead><tbody>${
+      csvParsed.map(c=>{
+        const dupe=c.phone&&existing.has(normalizeNumber(c.phone));
+        return `<tr><td>${esc(c.name)||"—"}</td><td>${esc(c.phone)||"—"}</td>
+        <td>${esc(c.company)||"—"}</td><td>${esc(c.source)}</td>
+        <td>${!c.phone?'<span class="pill red">phone nai — skip</span>'
+          :dupe?'<span class="pill sample">duplicate — skip</span>'
+          :'<span class="pill real">add hobe</span>'}</td></tr>`;}).join("")
+      }</tbody></table></div>`:`<p class="muted">Kono row paowa jay nai.</p>`;
+    $("csvAddBtn").disabled=!fresh.length;
+    $("csvMsg").textContent=csvParsed.length+" row paowa geche, "+fresh.length+" ta notun CRM e add hobe.";
+  };
+  const f=$("csvFile").files[0];
+  if(f)f.text().then(finish);
+  else if($("csvBox").value.trim())finish($("csvBox").value);
+  else $("csvMsg").textContent="Age CSV file select korun ba paste korun.";
+}
+function confirmCsvImport(){
+  const existing=new Set(DB.contacts.map(c=>normalizeNumber(c.phone)));
+  let added=0;
+  for(const c of csvParsed){
+    if(!c.phone||existing.has(normalizeNumber(c.phone)))continue;
+    DB.contacts.unshift({id:nid(),name:c.name||"Unknown",phone:c.phone,
+      company:c.company,source:c.source,tag:"New"});
+    existing.add(normalizeNumber(c.phone));added++;
+  }
+  saveDB();logAccess("CSV import",added+" contact CRM e add");
+  $("csvMsg").textContent="✅ "+added+" contact CRM e add holo.";
+  $("csvAddBtn").disabled=true;csvParsed=[];
+  renderCRM();renderCallLog();toast(added+" contact import holo");
+}
+function fillSampleCsv(){
+  $("csvBox").value="name,phone,company,source\n"+
+    "Jamal Hossain,01744445555,Jamal Store,Call\n"+
+    "\"Rina, Begum\",01855556666,Rina Boutique,Facebook\n"+
+    "Abdul Karim,01712345678,Dhaka Traders,Call\n"+
+    "Shafiqul Islam,01966667777,Shafiq Enterprise,Referral";
+  previewCsv();
+}
+// ---- campaigns & bulk SMS (simulated) ----
+function smsRecipients(){
+  const aud=$("smsAudience").value;
+  if(aud==="vip")return DB.contacts.filter(c=>c.tag==="VIP");
+  if(aud==="new")return DB.contacts.filter(c=>c.tag==="New");
+  if(aud==="missed"){
+    const nums=[...new Set(todayCalls().filter(c=>c.type==="missed").map(c=>c.number))];
+    return nums.map(n=>({name:(contactByNumber(n)||{}).name||"",phone:n}));
+  }
+  return DB.contacts;
+}
+function updateSmsCount(){
+  const text=$("smsText").value;
+  const unicode=/[^\x00-\x7F]/.test(text);
+  const perSeg=unicode?70:160;
+  const segments=text.length?Math.ceil(text.length/perSeg):0;
+  $("smsCount").textContent=text.length+" character · "+segments+" SMS segment"
+    +(unicode?" (Bangla/unicode)":"")+" · "+smsRecipients().length+" recipient (simulated)";
+}
+$("smsText").addEventListener("input",updateSmsCount);
+$("smsAudience").addEventListener("change",updateSmsCount);
+function renderCampaigns(){
+  updateSmsCount();
+  $("campaignList").innerHTML=DB.campaigns.length?DB.campaigns.map(c=>`
+    <div class="notice"><b>${esc(c.audience)}</b> <span class="pill sim">${esc(c.status)}</span>
+    <p style="margin:5px 0">${esc(c.text)}</p>
+    <p class="muted" style="margin:0">${c.recipients} recipient · ${c.segments} segment · ${esc(c.when)}</p>
+    ${c.status.startsWith("Queued")?`<p style="margin:8px 0 0"><button class="green small" onclick="sendCampaign(${c.id})">Simulate send</button></p>`:""}
+    </div>`).join("")
+    :`<p class="muted">Kono campaign nai.</p>`;
+}
+function queueCampaign(){
+  const text=$("smsText").value.trim();
+  if(!text){$("smsMsg").textContent="Message likhun age.";return;}
+  const recipients=smsRecipients();
+  if(!recipients.length){$("smsMsg").textContent="Ei audience e keu nai.";return;}
+  const unicode=/[^\x00-\x7F]/.test(text);
+  DB.campaigns.unshift({id:nid(),
+    audience:$("smsAudience").selectedOptions[0].textContent,
+    text,recipients:recipients.length,
+    segments:Math.ceil(text.length/(unicode?70:160)),
+    status:"Queued (simulated)",when:dstr(0)});
+  $("smsText").value="";saveDB();renderCampaigns();
+  $("smsMsg").textContent="✅ Queue te gelo (simulated — ashol SMS jay nai).";
+}
+function sendCampaign(id){
+  const c=DB.campaigns.find(x=>x.id===id);if(!c)return;
+  c.status="Sent (simulated)";saveDB();renderCampaigns();
+  toast("Campaign sent (simulated) — ashol SMS jay nai");
+}
+// ---- lead sources ----
+function renderLeadSources(){
+  const sources={};
+  const bump=(src,field)=>{sources[src]=sources[src]||{contacts:0,deals:0,won:0,value:0};
+    sources[src][field]++;};
+  DB.contacts.forEach(c=>bump(c.source||"Unknown","contacts"));
+  DB.deals.forEach(d=>{bump(d.source||"Unknown","deals");
+    if(d.stage==="Won"){sources[d.source].won++;sources[d.source].value+=d.value;}});
+  const rows=Object.entries(sources).map(([src,v])=>({src,...v,leads:v.contacts+v.deals}))
+    .sort((a,b)=>b.leads-a.leads);
+  const totalLeads=rows.reduce((s,r)=>s+r.leads,0);
+  const best=rows.slice().sort((a,b)=>b.won-a.won||b.value-a.value)[0];
+  $("leadKpis").innerHTML=[
+    ["Total lead (contact+deal)",totalLeads,""],
+    ["Source count",rows.length,"teal"],
+    ["Best converting",best?best.src:"—","good"],
+    ["Won value",taka(rows.reduce((s,r)=>s+r.value,0)),"good"]
+  ].map(([l,v,c])=>`<div class="stat ${c}"><span>${l}</span><b style="font-size:24px">${esc(v)}</b></div>`).join("");
+  const max=Math.max(1,...rows.map(r=>r.leads));
+  $("leadBars").innerHTML=rows.map(r=>
+    `<div class="hbar"><span>${esc(r.src)}</span>
+     <span class="track"><span class="fill" style="display:block;width:${100*r.leads/max}%"></span></span>
+     <b>${r.leads}</b></div>`).join("");
+  $("leadTable").innerHTML=`<div class="scrollx"><table>
+    <thead><tr><th>Source</th><th>Contacts</th><th>Deals</th><th>Won</th><th>Conversion</th><th>Won value</th></tr></thead><tbody>${
+    rows.map(r=>`<tr><td><b>${esc(r.src)}</b></td><td>${r.contacts}</td><td>${r.deals}</td><td>${r.won}</td>
+      <td>${r.deals?Math.round(100*r.won/r.deals)+"%":"—"}</td><td>${taka(r.value)}</td></tr>`).join("")
+  }</tbody></table></div>`;
+}
+// ---- blacklist ----
+function renderBlacklist(){
+  $("blList").innerHTML=DB.blacklist.length?`<div class="scrollx"><table>
+    <thead><tr><th>Number</th><th>Reason</th><th>Added</th><th>Calls flagged</th><th></th></tr></thead><tbody>${
+    DB.blacklist.map(b=>{
+      const hits=calls.filter(c=>normalizeNumber(c.number)===normalizeNumber(b.number)).length;
+      return `<tr><td><b>${esc(b.number)}</b></td><td>${esc(b.reason)}</td><td>${esc(b.added)}</td>
+      <td>${hits?'<span class="pill red">'+hits+" call</span>":"0"}</td>
+      <td><button class="ghost small" onclick="removeBlacklist(${b.id})">Remove</button></td></tr>`;}).join("")
+  }</tbody></table></div>`:`<p class="muted">Blacklist khali.</p>`;
+}
+function addBlacklist(){
+  const number=$("blNumber").value.trim();
+  if(!number){$("blMsg").textContent="Number din.";return;}
+  if(isBlacklisted(number)){$("blMsg").textContent="Ei number already blacklist e ache.";return;}
+  DB.blacklist.unshift({id:nid(),number,reason:$("blReason").value.trim()||"—",added:dstr(0)});
+  $("blNumber").value="";$("blReason").value="";
+  $("blMsg").textContent="✅ Blacklist e jog holo — call log e flag dekhabe.";
+  saveDB();renderBlacklist();renderCallLog();render();
+}
+function removeBlacklist(id){
+  const b=DB.blacklist.find(x=>x.id===id);
+  DB.blacklist=DB.blacklist.filter(x=>x.id!==id);saveDB();
+  if(b)logDeletion("Blacklist number — "+b.number,"Blacklist theke remove");
+  renderBlacklist();renderCallLog();
+}
+// ---- reminders ----
+function renderReminders(){
+  fillStaffSelect("remStaff",false);
+  if(!$("remDate").value)$("remDate").value=dstr(0);
+  const list=[...DB.reminders].sort((a,b)=>(a.done-b.done)||a.date.localeCompare(b.date));
+  $("remList").innerHTML=list.length?list.map(r=>`
+    <div class="notice" style="${r.done?"opacity:.55":""}">
+      <b>${r.done?"<s>"+esc(r.title)+"</s>":esc(r.title)}</b>
+      ${!r.done&&r.date<dstr(0)?'<span class="pill red">overdue</span>':""}
+      ${!r.done&&r.date===dstr(0)?'<span class="pill sample">ajke</span>':""}
+      <p class="muted" style="margin:4px 0">${esc(r.date)} · ${esc(r.staff)}</p>
+      <button class="ghost small" onclick="toggleReminder(${r.id})">${r.done?"Abar khulun":"Done ✓"}</button>
+      <button class="danger small" onclick="deleteReminder(${r.id})">Delete</button>
+    </div>`).join("")
+    :`<p class="muted">Kono reminder nai.</p>`;
+}
+function addReminder(){
+  const title=$("remTitle").value.trim();
+  if(!title){$("remMsg").textContent="Reminder likhun.";return;}
+  DB.reminders.unshift({id:nid(),title,date:$("remDate").value||dstr(0),
+    staff:$("remStaff").value,done:false});
+  $("remTitle").value="";$("remMsg").textContent="✅ Reminder jog holo.";
+  saveDB();renderReminders();
+}
+function toggleReminder(id){
+  const r=DB.reminders.find(x=>x.id===id);if(!r)return;
+  r.done=!r.done;saveDB();renderReminders();
+}
+function deleteReminder(id){
+  const r=DB.reminders.find(x=>x.id===id);
+  DB.reminders=DB.reminders.filter(x=>x.id!==id);saveDB();
+  if(r)logDeletion("Reminder — "+r.title,"Reminders theke delete");
+  renderReminders();
+}
+// ---- SMS templates ----
+function renderTemplates(){
+  $("tplList").innerHTML=DB.templates.length?DB.templates.map(t=>`
+    <div class="notice"><b>${esc(t.name)}</b>
+    <p style="margin:5px 0">${esc(t.text)}</p>
+    <button class="green small" onclick="useTemplate(${t.id})">Campaign e use korun</button>
+    <button class="danger small" onclick="deleteTemplate(${t.id})">Delete</button></div>`).join("")
+    :`<p class="muted">Kono template nai.</p>`;
+}
+function addTemplate(){
+  const name=$("tplName").value.trim(),text=$("tplText").value.trim();
+  if(!name||!text){$("tplMsg").textContent="Naam ar message dutai lagbe.";return;}
+  DB.templates.unshift({id:nid(),name,text});
+  $("tplName").value="";$("tplText").value="";
+  $("tplMsg").textContent="✅ Template jog holo.";
+  saveDB();renderTemplates();
+}
+function useTemplate(id){
+  const t=DB.templates.find(x=>x.id===id);if(!t)return;
+  showView("campaigns");
+  $("smsText").value=t.text;updateSmsCount();
+  toast("Template composer e boshe geche");
+}
+function deleteTemplate(id){
+  const t=DB.templates.find(x=>x.id===id);
+  DB.templates=DB.templates.filter(x=>x.id!==id);saveDB();
+  if(t)logDeletion("SMS template — "+t.name,"Templates theke delete");
+  renderTemplates();
+}
+// ---- notices ----
+function renderNotices(){
+  $("noticeList").innerHTML=DB.notices.length?DB.notices.map(n=>`
+    <div class="notice"><b>📌 ${esc(n.title)}</b>
+    <p style="margin:5px 0">${esc(n.body)}</p>
+    <p class="muted" style="margin:0">${esc(n.when)}
+    <button class="danger small" style="float:right" onclick="deleteNotice(${n.id})">Delete</button></p></div>`).join("")
+    :`<p class="muted">Kono notice nai.</p>`;
+}
+function addNotice(){
+  const title=$("ntcTitle").value.trim(),body=$("ntcBody").value.trim();
+  if(!title){$("ntcMsg").textContent="Title likhun.";return;}
+  DB.notices.unshift({id:nid(),title,body,when:dstr(0)});
+  $("ntcTitle").value="";$("ntcBody").value="";
+  $("ntcMsg").textContent="✅ Notice post holo.";
+  saveDB();renderNotices();
+}
+function deleteNotice(id){
+  const n=DB.notices.find(x=>x.id===id);
+  DB.notices=DB.notices.filter(x=>x.id!==id);saveDB();
+  if(n)logDeletion("Notice — "+n.title,"Notices theke delete");
+  renderNotices();
+}
+// ---- WhatsApp inbox SIMULATOR (not real WhatsApp) ----
+let waActiveId=DB.waChats.length?DB.waChats[0].id:null;
+const WA_QUICK=["Assalamu alaikum! Kivabe help korte pari?",
+  "Price list pathiye dichhi.","Delivery kalke paben inshaAllah.",
+  "Order confirm hoyeche, dhonnobad!"];
+const WA_CUSTOMER_LINES=[
+  "Price koto hobe bhai?","Delivery kokhon pabo?","Dokaan kokhon khola thake?",
+  "Order korte chai, kivabe korbo?","Payment ki bKash e deya jabe?"];
+function waAutoReplyText(text){
+  const t=text.toLowerCase();
+  if(/price|dam|koto|টাকা/.test(t))return "Assalamu alaikum! Price list ta pathiye dichhi. Kon product er dam jante chan bolun.";
+  if(/delivery|kokhon pabo|pathano/.test(t))return "Delivery sadharonoto 1-2 diner moddhe hoy. Apnar order confirm holei janiye dibo.";
+  if(/khola|time|kokhon|open/.test(t))return "Amader dokaan sokal 9ta theke sondha 6ta porjonto khola (Shukrobar half day).";
+  if(/bkash|payment|pay/.test(t))return "Hya, bKash e payment deya jabe. Order confirm hole number diye dibo.";
+  if(/order/.test(t))return "Obosshoi! Ki ki lagbe likhe pathan, ami order sajiye dichhi.";
+  return "Assalamu alaikum! Message peyechi. Ektu por bistarito janachhi. Dhonnobad!";
+}
+function renderWhatsApp(){
+  $("waAutoReply").checked=!!DB.waAutoReply;
+  $("waList").innerHTML=DB.waChats.map(c=>{
+    const last=c.msgs[c.msgs.length-1];
+    return `<div class="wa-chat ${c.id===waActiveId?"active":""}" onclick="waOpen(${c.id})">
+      <b>${esc(c.name)}</b>${c.unread?' <span class="pill real">'+c.unread+" new</span>":""}
+      <p class="muted" style="margin:2px 0 0">${esc(c.phone)} · ${last?esc(last.text.slice(0,42)):""}</p></div>`;}).join("");
+  const chat=DB.waChats.find(c=>c.id===waActiveId);
+  $("waHead").textContent=chat?chat.name+" · "+chat.phone+" (simulator)":"Conversation select korun";
+  $("waMsgs").innerHTML=chat?chat.msgs.map(m=>
+    `<div class="bubble ${m.from}">${esc(m.text)}<small>${esc(m.time)}${m.auto?" · auto-reply (rule-based)":""}</small></div>`).join("")
+    :`<p class="muted">Baam theke conversation select korun.</p>`;
+  const box=$("waMsgs");box.scrollTop=box.scrollHeight;
+  $("waQuick").innerHTML=WA_QUICK.map((q,i)=>
+    `<button class="ghost small" onclick="waQuick(${i})">${esc(q.slice(0,34))}…</button>`).join("");
+}
+function waOpen(id){
+  waActiveId=id;
+  const chat=DB.waChats.find(c=>c.id===id);
+  if(chat)chat.unread=0;
+  saveDB();renderWhatsApp();
+}
+function waQuick(i){$("waInput").value=WA_QUICK[i];$("waInput").focus();}
+function waNow(){return new Date().toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});}
+function waSend(){
+  const text=$("waInput").value.trim();if(!text)return;
+  const chat=DB.waChats.find(c=>c.id===waActiveId);if(!chat)return;
+  chat.msgs.push({from:"out",text,time:waNow()});
+  $("waInput").value="";saveDB();renderWhatsApp();
+}
+function waToggleAuto(on){
+  DB.waAutoReply=on;saveDB();
+  toast("AI auto-reply "+(on?"ON":"OFF")+" (rule-based, simulator)");
+}
+function waSimulateCustomer(){
+  const chat=DB.waChats[Math.floor(Math.random()*DB.waChats.length)];
+  const line=WA_CUSTOMER_LINES[Math.floor(Math.random()*WA_CUSTOMER_LINES.length)];
+  chat.msgs.push({from:"in",text:line,time:waNow()});
+  if(chat.id!==waActiveId)chat.unread=(chat.unread||0)+1;
+  if(DB.waAutoReply){
+    chat.msgs.push({from:"out",text:waAutoReplyText(line),time:waNow(),auto:true});
+  }
+  saveDB();renderWhatsApp();
+  toast(chat.name+" message pathalo (simulated)"+(DB.waAutoReply?" — auto-reply gelo":""));
+}
+// ---- reports ----
+function renderReports(){
+  const s=stats(calls);
+  const resp=avgResponseMin();
+  $("reportKpis").innerHTML=[
+    ["Total calls (7d)",s.total,""],["Answered",s.incoming,"good"],
+    ["Missed",s.missed,"bad"],["Answer rate",s.answerRate+"%",s.answerRate>=80?"good":"bad"],
+    ["Total talk time",fmtDur(s.talkSec),"teal"],
+    ["Avg callback response",resp===null?"—":resp+" min",resp!==null&&resp<=30?"good":"bad"]
+  ].map(([l,v,c])=>`<div class="stat ${c}"><span>${l}</span><b style="font-size:24px">${esc(v)}</b></div>`).join("");
+  $("reportWeekBars").innerHTML=weekBarsHtml(last7Days());
+  const byType={incoming:0,outgoing:0,missed:0,rejected:0,other:0};
+  calls.forEach(c=>{byType[c.type]=(byType[c.type]||0)+1;});
+  const colors={incoming:"#1F7A4D",outgoing:"#0F2B46",missed:"#B3261E",rejected:"#E0A800",other:"#8FA9BE"};
+  let acc=0;const total=Math.max(1,calls.length);
+  const stops=Object.keys(byType).filter(k=>byType[k]>0).map(k=>{
+    const from=100*acc/total;acc+=byType[k];const to=100*acc/total;
+    return colors[k]+" "+from+"% "+to+"%";}).join(",");
+  $("reportDonut").innerHTML=`<div class="donut" style="background:conic-gradient(${stops||"#E4DCC8 0 100%"})"></div>`;
+  $("reportTypeLegend").innerHTML=`<div class="legend" style="justify-content:center">`+
+    Object.keys(byType).map(k=>`<span><i style="background:${colors[k]}"></i>${k} ${byType[k]}</span>`).join("")+"</div>";
+  const board=leaderboard(calls);
+  const maxTalk=Math.max(1,...board.map(r=>r.talkSec));
+  $("reportTalkBars").innerHTML=board.map(r=>
+    `<div class="hbar"><span>${esc(r.staff)}</span>
+     <span class="track"><span class="fill" style="display:block;width:${100*r.talkSec/maxTalk}%"></span></span>
+     <b>${fmtDur(r.talkSec)}</b></div>`).join("");
+  const smsSent=DB.campaigns.reduce((sum,c)=>sum+(c.status.startsWith("Sent")?c.recipients*c.segments:0),0);
+  $("reportUsage").innerHTML=`<table><tbody>
+    <tr><td>Active devices</td><td><b>${DB.devices.filter(d=>d.active).length}</b> / ${DB.devices.length}</td></tr>
+    <tr><td>Call records (7d)</td><td><b>${calls.length}</b></td></tr>
+    <tr><td>CRM contacts</td><td><b>${DB.contacts.length}</b></td></tr>
+    <tr><td>SMS sent (simulated)</td><td><b>${smsSent}</b> segment</td></tr>
+    <tr><td>WhatsApp chats (simulator)</td><td><b>${DB.waChats.length}</b></td></tr>
+    <tr><td>Storage (demo state)</td><td><b>${Math.max(1,Math.round(JSON.stringify(DB).length/1024))} KB</b> ei browser e</td></tr>
+  </tbody></table>`;
+  $("reportStaffRows").innerHTML=board.map(r=>{
+    const mine=calls.filter(c=>c.staff===r.staff);
+    const ms=stats(mine);
+    const answered=mine.filter(c=>c.type==="incoming"||c.type==="outgoing").length;
+    return `<tr><td><b>${esc(r.staff)}</b></td><td>${r.total}</td><td>${ms.incoming}</td>
+    <td>${r.outgoing}</td><td>${r.missed}</td><td>${ms.answerRate}%</td>
+    <td>${answered?fmtDur(Math.round(r.talkSec/answered)):"—"}</td><td>${fmtDur(r.talkSec)}</td></tr>`;}).join("");
+}
+function downloadCsv(filename,rows){
+  const text=rows.map(r=>r.map(v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"').join(",")).join("\n");
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([text],{type:"text/csv"}));
+  a.download=filename;a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+}
+function exportCallsCsv(){
+  downloadCsv("callproof-calls.csv",
+    [["staff","number","name","type","time","durationSec"]].concat(
+      [...calls].sort((a,b)=>b.timestamp-a.timestamp).map(c=>
+        [c.staff,c.number,c.name||"",c.type,new Date(c.timestamp).toISOString(),c.durationSec])));
+  toast("Call CSV download holo");
+}
+// ---- plan & billing (sample billing) ----
+const PLANS=[
+  {id:"basic",name:"Basic",price:200,per:"per device / month",hot:false,
+   feats:["Call log + callback board","Missed call alert (Telegram)","5 staff porjonto","Email support"]},
+  {id:"advance",name:"Advance",price:300,per:"per device / month",hot:true,
+   feats:["Basic er shob","CRM + pipeline + reminders","Bulk SMS (gateway lagbe)","Reports + leaderboard","Priority support"]},
+  {id:"pro",name:"Pro",price:400,per:"per device / month",hot:false,
+   feats:["Advance er shob","WhatsApp Business inbox","Live tracking + geofence","API + webhook","Dedicated support"]},
+  {id:"flat",name:"Team-flat",price:2999,per:"flat / month, puro team",hot:false,
+   feats:["Advance er shob feature","Device count niye chinta nai","Chhoto team er jonno best","Monthly bill ekta-i"]}
+];
+function renderBilling(){
+  const devices=Math.max(1,Number($("billDevices").value)||1);
+  const names={trial:"Free trial",basic:"Basic",advance:"Advance",pro:"Pro",flat:"Team-flat"};
+  $("currentPlanLabel").textContent=names[DB.plan]||DB.plan;
+  $("trialPill").style.display=DB.plan==="trial"?"":"none";
+  const perDeviceBest=Math.min(200*devices,2999);
+  $("billSummary").textContent=devices+" device hole Basic e mash e "+taka(200*devices)
+    +", team-flat e "+taka(2999)+" — "
+    +(200*devices>2999?"team-flat e sashroy hobe.":"per-device plan-i sosta porbe.")
+    +" (Sample hisab, ashol payment ekhono neya hoy na.)";
+  $("planCards").innerHTML=PLANS.map(p=>{
+    const monthly=p.id==="flat"?p.price:p.price*devices;
+    const current=DB.plan===p.id;
+    return `<div class="plan ${p.hot?"hot":""}">
+      <h3>${p.name}${p.hot?' <span class="pill teal">popular</span>':""}${current?' <span class="pill real">current</span>':""}</h3>
+      <div class="price">${taka(p.price)}</div>
+      <p class="muted" style="margin:0">${p.per}</p>
+      <p style="margin:6px 0"><b>${taka(monthly)}/month</b> <span class="muted">(${devices} device hisabe)</span></p>
+      <ul>${p.feats.map(f=>"<li>"+esc(f)+"</li>").join("")}</ul>
+      <button class="${current?"ghost":"green"}" ${current?"disabled":""} onclick="choosePlan('${p.id}')">
+        ${current?"Current plan":"Ei plan nin (sample)"}</button>
+    </div>`;}).join("")+
+    `<div class="plan"><h3>Free trial</h3><div class="price">৳0</div>
+     <p class="muted" style="margin:0">14 din, card lagbe na</p>
+     <ul><li>Shob Advance feature</li><li>5 device porjonto</li><li>Cancel jekono somoy</li></ul>
+     <button class="${DB.plan==="trial"?"ghost":"green"}" ${DB.plan==="trial"?"disabled":""} onclick="choosePlan('trial')">
+       ${DB.plan==="trial"?"Current plan":"Trial shuru korun"}</button></div>`;
+  $("billHistory").innerHTML=`<div class="scrollx"><table>
+    <thead><tr><th>Date</th><th>Plan</th><th>Amount</th><th>Status</th></tr></thead><tbody>
+    <tr><td>${dstr(-14)}</td><td>Free trial shuru</td><td>৳0</td><td><span class="pill sample">sample</span></td></tr>
+    <tr><td>${dstr(0)}</td><td>${esc(names[DB.plan]||DB.plan)}</td><td>—</td><td><span class="pill sample">sample — payment neya hoy nai</span></td></tr>
+    </tbody></table></div>`;
+}
+function choosePlan(id){
+  DB.plan=id;saveDB();renderBilling();renderDashboard();
+  logAccess("Plan change (sample)",id);
+  toast("Plan select holo: "+id+" (sample — taka kate nai)");
+}
+// ---- integrations (sample UI; real Telegram is in workspace admin) ----
+function renderIntegrations(){
+  $("intTgChat").value=DB.integrations.tgChat||"";
+  $("webhookUrl").value=DB.integrations.webhook||"";
+  if(DB.integrations.apiKey)$("apiKeyBox").textContent=DB.integrations.apiKey;
+}
+function saveIntTelegram(){
+  DB.integrations.tgChat=$("intTgChat").value.trim();saveDB();
+  $("intTgToken").value="";
+  $("intTgMsg").textContent="✅ Demo state e save holo. Real alert er jonno Dashboard → Workspace (admin) theke set korun.";
+}
+function testIntTelegram(){
+  $("intTgMsg").textContent="📨 Test alert simulate holo — ashol Telegram message jay nai. Real test workspace admin theke hobe.";
+}
+function genApiKey(){
+  const rand=()=>Math.random().toString(36).slice(2,10);
+  DB.integrations.apiKey="cp_sample_"+rand()+rand();
+  saveDB();$("apiKeyBox").textContent=DB.integrations.apiKey;
+  $("apiKeyMsg").textContent="Sample key — kothao kaj korbe na.";
+}
+function copyApiKey(){
+  if(!DB.integrations.apiKey){$("apiKeyMsg").textContent="Age key generate korun.";return;}
+  if(navigator.clipboard)navigator.clipboard.writeText(DB.integrations.apiKey)
+    .then(()=>$("apiKeyMsg").textContent="✅ Copy holo.")
+    .catch(()=>$("apiKeyMsg").textContent="Copy hoy nai — manually select kore nin.");
+  else $("apiKeyMsg").textContent="Clipboard nai ei browser e.";
+}
+function saveWebhook(){
+  DB.integrations.webhook=$("webhookUrl").value.trim();saveDB();
+  $("webhookResult").innerHTML=`<p class="muted">✅ Webhook URL demo state e save holo.</p>`;
+}
+function testWebhook(){
+  const payload={event:"missed_call",number:"01712345678",staff:"Rahim Uddin",
+    time:new Date().toISOString(),workspace:"sample"};
+  $("webhookResult").innerHTML=`<p class="muted">Simulated payload (ashol POST jay nai):</p>
+    <div class="tokenbox">${esc(JSON.stringify(payload,null,2))}</div>`;
+}
+// ---- access / deletion logs ----
+function renderAccessLog(){
+  const q=($("accessSearch").value||"").trim().toLowerCase();
+  const list=DB.accessLog.filter(a=>!q||(a.user+" "+a.action+" "+a.details).toLowerCase().includes(q));
+  $("accessRows").innerHTML=list.length?list.map(a=>`<tr><td>${esc(a.time)}</td>
+    <td><b>${esc(a.user)}</b></td><td>${esc(a.action)}</td><td class="hide-sm">${esc(a.details)}</td></tr>`).join("")
+    :`<tr><td colspan="4" class="muted">Ei search e entry nai.</td></tr>`;
+}
+$("accessSearch").addEventListener("input",renderAccessLog);
+function exportAccessCsv(){
+  downloadCsv("callproof-access-log.csv",
+    [["time","user","action","details"]].concat(DB.accessLog.map(a=>[a.time,a.user,a.action,a.details])));
+}
+function renderDeletionLog(){
+  $("deletionRows").innerHTML=DB.deletionLog.length?DB.deletionLog.map(d=>`<tr>
+    <td>${esc(d.time)}</td><td><b>${esc(d.item)}</b></td><td>${esc(d.by)}</td>
+    <td class="hide-sm">${esc(d.note)}</td></tr>`).join("")
+    :`<tr><td colspan="4" class="muted">Kichu delete hoy nai ekhono.</td></tr>`;
+}
+// ---- settings ----
+function renderSettings(){
+  $("setBizName").value=DB.settings.bizName||"";
+  $("setTz").value=DB.settings.tz||"Asia/Dhaka";
+  $("setLang").value=DB.settings.lang||"Bangla + English";
+  const rows=[["missed","Missed call alert","Missed call hole sathe sathe alert (Telegram real)"],
+    ["daily","Daily summary","Protidin sokale gotokal er hisab"],
+    ["weekly","Weekly report","Soptahe ekbar team performance"],
+    ["wa","WhatsApp auto-reply","Simulator e rule-based auto reply"]];
+  $("notifyRows").innerHTML=rows.map(([key,title,desc])=>`
+    <div class="row" style="margin:12px 0">
+      <label class="switch"><input type="checkbox" id="notify_${key}"
+        ${(key==="wa"?DB.waAutoReply:DB.settings.notify[key])?"checked":""}
+        onchange="toggleNotify('${key}',this.checked)"><span class="sl"></span></label>
+      <span><b>${title}</b><br><span class="muted">${desc}</span></span>
+    </div>`).join("");
+}
+function toggleNotify(key,on){
+  if(key==="wa")DB.waAutoReply=on;else DB.settings.notify[key]=on;
+  saveDB();toast("Notification setting save holo (demo)");
+}
+function saveSettings(){
+  DB.settings.bizName=$("setBizName").value.trim();
+  DB.settings.tz=$("setTz").value;
+  DB.settings.lang=$("setLang").value;
+  saveDB();$("setMsg").textContent="✅ Settings save holo (demo state).";
+}
+function resetDemoState(){
+  try{localStorage.removeItem("callproofDemoStateV1");}catch(e){}
+  DB=defaultDB();claimed.clear();waActiveId=DB.waChats[0].id;
+  calls=demoData();saveDB();render();showView(currentView);
+  $("resetMsg").textContent="✅ Demo data reset hoyeche.";
+  toast("Demo data reset holo");
+}
+// ---- navigation ----
+const VIEW_RENDERERS={
+  dashboard:()=>{renderDashboard();},
+  calllog:()=>{renderCallLog();},
+  live:renderLive,callback:()=>{render();},
+  ai:renderAI,devices:renderDevices,
+  staff:()=>{renderStaffList();renderStaffExtras();},
+  assignments:renderAssignments,hours:renderHours,tracking:renderTracking,
+  field:renderField,expense:renderExpense,crm:renderCRM,pipeline:renderPipeline,
+  importclients:()=>{},campaigns:renderCampaigns,leadsources:renderLeadSources,
+  blacklist:renderBlacklist,reminders:renderReminders,templates:renderTemplates,
+  notices:renderNotices,whatsapp:renderWhatsApp,walkie:()=>{},
+  reports:()=>{render();renderReports();},billing:renderBilling,
+  integrations:renderIntegrations,accesslog:renderAccessLog,
+  deletionlog:renderDeletionLog,settings:renderSettings
+};
+function showView(name){
+  if(!VIEW_RENDERERS.hasOwnProperty(name))name="dashboard";
+  currentView=name;
+  document.querySelectorAll(".view").forEach(v=>v.classList.toggle("active",v.id==="view-"+name));
+  document.querySelectorAll(".navbtn").forEach(b=>b.classList.toggle("active",b.dataset.view===name));
+  try{history.replaceState(null,"","#"+name);}catch(e){}
+  VIEW_RENDERERS[name]();
+  window.scrollTo({top:0});
+}
+document.querySelectorAll(".navbtn").forEach(b=>
+  b.addEventListener("click",()=>showView(b.dataset.view)));
+// ---- import (app JSON export) ----
 function doImport(text){
   try{
     const imported=parseImport(text);
     if(!imported.length)throw new Error("kono call nai JSON e");
-    calls=imported;claimed.clear();render();
+    calls=imported;claimed.clear();DB.claimed=[];saveDB();render();
+    logAccess("JSON import",imported.length+" call import");
     $("importMsg").textContent="✅ "+imported.length+" call import hoyeche.";
   }catch(e){$("importMsg").textContent="❌ Import hoy nai: "+e.message;}
 }
@@ -300,7 +2380,7 @@ $("serverBtn").addEventListener("click",async()=>{
   try{await loadLive();$("importMsg").textContent="✅ Server theke "+calls.length+" call load hoyeche.";}
   catch(e){$("importMsg").textContent="❌ "+e.message;}
 });
-$("demoBtn").addEventListener("click",()=>{calls=demoData();claimed.clear();selectedStaff="";$("staffFilter").value="";render();$("importMsg").textContent="Demo data dekhano hocche.";});
+$("demoBtn").addEventListener("click",()=>{calls=demoData();claimed.clear();DB.claimed=[];saveDB();selectedStaff="";$("staffFilter").value="";render();$("importMsg").textContent="Demo data dekhano hocche.";});
 
 // ---- workspace / staff / invite / telegram (pilot) ----
 // Sample mode is the default and the fallback: on the public demo page or
@@ -335,13 +2415,14 @@ function setMode(live){
     :"sample data";
   $("adminTools").style.display=(live&&me&&me.role==="admin")?"":"none";
   $("disconnectBtn").style.display=live?"":"none";
+  if(live)$("workspaceCard").open=true;
 }
 async function loadLive(){
   me=await api("/api/me");
   const [serverCalls,staff]=await Promise.all([api("/api/calls"),api("/api/staff")]);
   calls=parseImport(JSON.stringify(serverCalls));
   liveStaff=staff;
-  claimed.clear();
+  claimed.clear();DB.claimed=[];saveDB();
   setMode(true);
   $("wsStatus").innerHTML="✅ Connected: <b>"+esc(me.workspaceName)+"</b> ("+esc(me.role)
     +(me.staffName?" — "+esc(me.staffName):"")+") · "+calls.length+" call, "
@@ -351,6 +2432,7 @@ async function loadLive(){
       $("tgStatus").textContent=s.telegramConfigured?"— ✅ configured":"— ekhono set kora nai / not set yet";
     }catch(e){}
   }
+  logAccess("Workspace connect",me.workspaceName+" ("+me.role+")");
   render();
 }
 function renderStaffList(){
@@ -359,11 +2441,11 @@ function renderStaffList(){
         last:s.lastCallAt?fmtTime(s.lastCallAt):"—"}))
     :leaderboard(calls).map(r=>({name:r.staff,total:r.total,missed:r.missed,last:"—"}));
   $("staffList").innerHTML=rows.length
-    ?`<table><thead><tr><th>Staff</th><th>Calls</th><th>Missed</th><th class="hide-sm">Last call</th></tr></thead><tbody>${
+    ?`<div class="scrollx"><table><thead><tr><th>Staff</th><th>Calls</th><th>Missed</th><th class="hide-sm">Last call</th></tr></thead><tbody>${
       rows.map(r=>`<tr class="clickable" onclick="selectStaff('${esc(r.name).replace(/'/g,"\\'")}')">
         <td><b>${esc(r.name)}</b>${selectedStaff===r.name?" ✓":""}</td>
         <td>${r.total}</td><td>${r.missed}</td><td class="hide-sm">${r.last}</td></tr>`).join("")
-      }</tbody></table>`
+      }</tbody></table></div>`
     :`<p class="muted">Ekhono kono staff join kore nai. Invite code baniye staff ke din. / No staff yet — create an invite code.</p>`;
   if(selectedStaff){
     const mine=calls.filter(c=>c.staff===selectedStaff);
@@ -377,6 +2459,7 @@ function selectStaff(name){
   selectedStaff=name;
   $("staffFilter").value=name;
   render();
+  if(name)showView("calllog");
 }
 $("createWsBtn").addEventListener("click",async()=>{
   const name=$("wsName").value.trim();
@@ -407,7 +2490,7 @@ $("connectBtn").addEventListener("click",async()=>{
 });
 $("disconnectBtn").addEventListener("click",()=>{
   try{localStorage.removeItem("callproofToken");localStorage.removeItem("callproofServer");}catch(e){}
-  me=null;liveStaff=null;selectedStaff="";calls=demoData();claimed.clear();setMode(false);
+  me=null;liveStaff=null;selectedStaff="";calls=demoData();claimed.clear();DB.claimed=[];saveDB();setMode(false);
   $("wsStatus").textContent="Disconnect hoyeche. Sample data dekhano hocche. / Disconnected — sample data.";
   render();
 });
@@ -419,6 +2502,7 @@ $("inviteBtn").addEventListener("click",async()=>{
     $("inviteBox").innerHTML=`<p class="muted" style="margin-top:10px">${esc(data.staffName)} er invite code (ekbar use hoy):</p>
       <div class="tokenbox" style="font-size:18px;text-align:center">${esc(data.code)}</div>`;
     $("inviteName").value="";
+    logAccess("Staff invite",data.staffName);
   }catch(e){$("inviteBox").innerHTML='<p class="muted">❌ '+esc(e.message)+"</p>";}
 });
 $("tgSaveBtn").addEventListener("click",async()=>{
@@ -438,9 +2522,12 @@ $("tgSaveBtn").addEventListener("click",async()=>{
     if(savedServer&&savedServer!==location.origin)$("serverUrl").value=savedServer;
   }catch(e){}
   render();
+  const startView=(location.hash||"").replace("#","");
+  showView(VIEW_RENDERERS.hasOwnProperty(startView)?startView:"dashboard");
   if(savedToken()){
     loadLive().catch(e=>{
       setMode(false);
+      $("workspaceCard").open=true;
       $("wsStatus").textContent="Saved token diye connect hoy nai ("+e.message+"). Sample data dekhano hocche.";
     });
   }

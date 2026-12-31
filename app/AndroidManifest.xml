@@ -5,6 +5,10 @@
     <uses-permission android:name="android.permission.READ_CALL_LOG" />
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Optional location snapshot on a field update (last-known only,
+         runtime permission, never blocks submission). Photo picking uses
+         ACTION_GET_CONTENT, so no storage permission is needed. -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <!-- Background sync: re-arm after reboot, ask to skip battery optimisation.
          No FOREGROUND_SERVICE: JobScheduler covers the short sync work. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />

@@ -30,6 +30,24 @@ The usual fix asks staff to replace their dialer or log every call by hand. Both
 - **Start on existing phones.** No PBX, no new numbers, no hardware. The team keeps its phones, SIMs and habits.
 - **Work in Bangla.** The app and dashboard speak Bangla and English, so field staff are not blocked by language.
 
+## Full suite (v1 dashboard, app 0.4.0)
+
+The dashboard is a 29-view app: dashboard KPIs, call log, live monitor, callback board, Call AI insights, devices, staff/departments/branches, assignments, office hours/holidays, live tracking, field updates, expense & income, CRM, pipeline kanban, CSV import, campaigns, lead sources, blacklist, reminders, SMS templates, notices, WhatsApp inbox, walkie-talkie, reports/analytics/leaderboard, plan & billing, integrations, access/deletion logs, settings.
+
+Honest feature matrix:
+
+| Area | Status |
+|---|---|
+| Office-SIM call capture, background sync, workspace/invites, Telegram alert | Real (pilot) |
+| CRM, pipeline, finance, reminders, blacklist, field updates, org, audit/deletion logs, API keys, webhooks | Real server APIs (workspace-scoped, tested) + dashboard UI |
+| CSV client import, caller-ID match | Real (client + server lookup) |
+| Call AI insights, WhatsApp AI auto-reply | Rule/keyword-based, labelled — not trained ML |
+| WhatsApp inbox, bulk SMS campaigns | Simulator only — no real WhatsApp/SMS sending yet |
+| Live tracking map, presence, billing/payment | Sample/placeholder UI |
+| Walkie-talkie | Placeholder — needs realtime voice (WebRTC/SFU) infrastructure |
+| Field update photo + location (app 0.4.0) | Real capture, syncs to server or queues offline |
+| Firebase | Not connected (no credentials); server is the data source, data layer is Firebase-ready |
+
 ## Pilot features
 
 - **Background sync.** A 15-minute periodic job, a sync shortly after each call ends, and re-arm after reboot. Only calls newer than the last-synced timestamp are sent (the first sync looks back at most 7 days), the office-SIM filter is applied at query time, and failed batches sit in an offline queue file that retries on the next sync. The app includes a battery-optimisation exemption button plus Bangla/English autostart guidance for Xiaomi, Oppo, Realme, Vivo and Samsung phones.
@@ -52,7 +70,7 @@ For testing without sending anything, run the server with `TELEGRAM_DRY_RUN=1` �
 - `index.html` — self-contained manager dashboard, no external dependencies. Sample mode by default, workspace setup, staff list + per-staff view, invite generation, Telegram settings, JSON import, callback board with claim state, staff filter, leaderboard.
 - `server.js` — zero-dependency Node server: workspaces, invites, token auth, workspace-scoped calls/staff, Telegram alerts, and it serves the dashboard. Data lives in `data.json` next to it.
 - `tests/` — logic tests (callback detection, stats, leaderboard, dedupe, import parsing) plus server tests (workspace/invite/auth scoping, per-workspace dedupe, Telegram message format and dry-run).
-- `callproof-pilot.apk` — signed pilot build, version 0.3.1, install directly (sideload, not on Google Play).
+- `callproof-pilot.apk` — signed pilot build, version 0.4.0, install directly (sideload, not on Google Play).
 
 ## Run it
 

@@ -7,6 +7,8 @@ cd "$(dirname "$0")"
 
 JAVA_HOME="${JAVA_HOME:-$HOME/workspace/tools/jdk17}"
 ANDROID_HOME="${ANDROID_HOME:-$HOME/workspace/tools/android-sdk}"
+# GitHub runner: workflow may pass empty ANDROID_HOME, so fall back to runner SDK
+[ -d "$ANDROID_HOME/build-tools" ] || ANDROID_HOME="/usr/local/lib/android/sdk"
 BT="$ANDROID_HOME/build-tools/34.0.0"
 ANDROID_JAR="$ANDROID_HOME/platforms/android-34/android.jar"
 export JAVA_HOME ANDROID_HOME
@@ -22,7 +24,7 @@ echo "== aapt2 compile + link =="
   -I "$ANDROID_JAR" \
   --manifest app/AndroidManifest.xml \
   --min-sdk-version 26 --target-sdk-version 34 \
-  --version-code 4 --version-name "0.3.1" \
+  --version-code 5 --version-name "0.4.0" \
   "$OUT/res.zip"
 
 echo "== javac =="

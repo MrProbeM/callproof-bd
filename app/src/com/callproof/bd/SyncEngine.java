@@ -234,6 +234,118 @@ final class SyncEngine {
         } catch (Exception ignored) { }
     }
 
+    // ---------- field-update offline queue (JSON lines, separate file) ----------
+    static File fieldQueueFile(Context ctx) {
+        return new File(ctx.getFilesDir(), "field-updates-queue.jsonl");
+    }
+
+    static int fieldQueueCount(Context ctx) {
+        File f = fieldQueueFile(ctx);
+        if (!f.exists()) return 0;
+        int n = 0;
+        try (BufferedReader r = new BufferedReader(new InputStreamReader(
+                new FileInputStream(f), StandardCharsets.UTF_8))) {
+            String line;
+            while ((line = r.readLine()) != null) if (!line.trim().isEmpty()) n++;
+        } catch (Exception ignored) { }
+        return n;
+    }
+
+    static boolean enqueueFieldUpdate(Context ctx, String payload) {
+        try (FileOutputStream fos = new FileOutputStream(fieldQueueFile(ctx), true)) {
+            fos.write((payload + "\n").getBytes(StandardCharsets.UTF_8));
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /** Queued field updates as a JSON array string, for Export JSON. */
+    static String fieldUpdatesJsonArray(Context ctx) {
+        StringBuilder sb = new StringBuilder("[");
+        File f = fieldQueueFile(ctx);
+        if (f.exists()) {
+            try (BufferedReader r = new BufferedReader(new InputStreamReader(
+                    new FileInputStream(f), StandardCharsets.UTF_8))) {
+                String line; boolean first = true;
+                while ((line = r.readLine()) != null) {
+                    if (line.trim().isEmpty()) continue;
+                    if (!first) sb.append(',');
+                    first = false;
+                    sb.append(line.trim());
+                }
+            } catch (Exception ignored) { }
+        }
+        return sb.append(']').toString();
+    }
+
+    /**
+     * Retry queued field updates against {base}/api/field-updates with the
+     * same Bearer staff-token auth as /api/calls. Failure keeps the queue
+     * intact and never throws. Returns remaining queued count.
+     */
+    static int flushFieldQueue(Context ctx) {
+        try {
+            String base = serverUrl(ctx);
+            String token = staffToken(ctx);
+            if (base.isEmpty() || token == null || token.isEmpty())
+                return fieldQueueCount(ctx);
+            File f = fieldQueueFile(ctx);
+            if (!f.exists()) return 0;
+            List<String> lines = new ArrayList<>();
+            try (BufferedReader r = new BufferedReader(new InputStreamReader(
+                    new FileInputStream(f), StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = r.readLine()) != null)
+                    if (!line.trim().isEmpty()) lines.add(line);
+            } catch (Exception e) {
+                return fieldQueueCount(ctx);
+            }
+            String url = base + "/api/field-updates";
+            List<String> remaining = new ArrayList<>();
+            boolean stopped = false;
+            for (String line : lines) {
+                if (stopped || !postJson(url, token, line)) {
+                    stopped = true;
+                    remaining.add(line);
+                }
+            }
+            if (remaining.isEmpty()) {
+                f.delete();
+                return 0;
+            }
+            try (FileOutputStream fos = new FileOutputStream(f, false)) {
+                for (String line : remaining)
+                    fos.write((line + "\n").getBytes(StandardCharsets.UTF_8));
+            } catch (Exception ignored) { }
+            return remaining.size();
+        } catch (Throwable t) {
+            return fieldQueueCount(ctx);
+        }
+    }
+
+    /** Export payload: calls payload plus any locally queued field updates. */
+    static String exportJson(Context ctx, String officeAccount, List<Call> calls) {
+        String base = payloadJson(ctx, officeAccount, calls);
+        String field = fieldUpdatesJsonArray(ctx);
+        if (base.endsWith("}"))
+            return base.substring(0, base.length() - 1)
+                    + ",\"fieldUpdates\":" + field + "}";
+        return base;
+    }
+
+    /** BD-friendly phone key: digits only, last 10 (01… / +8801… match). */
+    static String normalizePhone(String number) {
+        if (number == null) return "";
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < number.length(); i++) {
+            char c = number.charAt(i);
+            if (c >= '0' && c <= '9') sb.append(c);
+        }
+        String d = sb.toString();
+        return d.length() > 10 ? d.substring(d.length() - 10) : d;
+    }
+
     /** Try to flush queued payloads. Returns true if the queue is empty afterwards. */
     private static boolean flushQueue(Context ctx, String url, String token) {
         // v0 pending.json first (single payload, no trailing newline).
@@ -369,6 +481,9 @@ final class SyncEngine {
             if (base.isEmpty())
                 return new Result(false, 0, queueCount(ctx),
                         "Server URL nai / no server URL set");
+            // Field updates retry on every sync, even if the office SIM /
+            // call-log permission is not set up yet. Failure is non-fatal.
+            flushFieldQueue(ctx);
             String account = p.getString("officeAccount", null);
             if (account == null)
                 return new Result(false, 0, queueCount(ctx),

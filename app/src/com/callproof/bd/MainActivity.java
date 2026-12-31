@@ -9,14 +9,20 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.location.Location;
+import android.location.LocationManager;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.PowerManager;
 import android.provider.CallLog;
+import android.provider.OpenableColumns;
 import android.provider.Settings;
+import android.util.Base64;
 import android.telecom.PhoneAccount;
 import android.telecom.PhoneAccountHandle;
 import android.telecom.TelecomManager;
@@ -24,6 +30,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
@@ -31,9 +38,16 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashMap;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -67,6 +81,10 @@ public class MainActivity extends Activity {
     static final int MUTED = Color.parseColor("#4E6070");
     static final int LINE = Color.parseColor("#E4DCC8");
     static final int REQ_PERMS = 42;
+    static final int REQ_PHOTO = 43;
+    static final int REQ_LOCATION = 44;
+    // Base64 inflates ~4/3, so cap JPEG bytes so base64 stays ~300KB.
+    static final int MAX_PHOTO_BYTES = 225_000;
 
     SharedPreferences prefs;
     LinearLayout root;
@@ -75,6 +93,11 @@ public class MainActivity extends Activity {
     LinearLayout callsList;
     RadioGroup simGroup;
     EditText serverField, inviteField;
+    EditText noteField, contactsField;
+    TextView photoStatusView, fieldStatusView, contactsStatusView;
+    ImageView photoThumbView;
+    Uri selectedPhotoUri;
+    String selectedPhotoName = "";
     final List<SyncEngine.Call> currentCalls = new ArrayList<>();
 
     @Override protected void onCreate(Bundle b) {
@@ -164,6 +187,13 @@ public class MainActivity extends Activity {
         e.setLayoutParams(p);
         return e;
     }
+    EditText multiField(String hint, int minLines) {
+        EditText e = field(hint);
+        e.setSingleLine(false);
+        e.setMinLines(minLines);
+        e.setGravity(android.view.Gravity.TOP | android.view.Gravity.START);
+        return e;
+    }
     TextView sectionTitle(String s) {
         TextView t = text(s, 16, NAVY, true);
         t.setPadding(0, 0, 0, dp(6));
@@ -223,7 +253,7 @@ public class MainActivity extends Activity {
         header.addView(text("CallProof BD", 27, Color.WHITE, true));
         header.addView(text("Office SIM call proof · অফিস SIM-এর কল প্রমাণ", 14,
                 Color.parseColor("#C9D6E2"), false));
-        header.addView(text("Pilot 0.3.1 · missed call jeno hariye na jay", 12,
+        header.addView(text("Pilot 0.4.0 · missed call jeno hariye na jay", 12,
                 Color.parseColor("#8FB3CC"), false));
         root.addView(header);
 
@@ -284,6 +314,66 @@ public class MainActivity extends Activity {
         syncBox.addView(refreshBtn);
         root.addView(card(syncBox));
 
+        // ---- field update (note + optional photo + optional location) ----
+        LinearLayout fieldBox = col(); fieldBox.setPadding(0,0,0,0);
+        fieldBox.addView(sectionTitle("Field update / মাঠের আপডেট"));
+        fieldBox.addView(text(
+            "Dokane/customer er kache giye note likhun, chaile chhobi din. "
+          + "Workspace e join thakle server e jabe, na thakle phone ei queue te thakbe ar Export JSON e paben. "
+          + "Location optional — permission dile last-known location jog hobe, na dileo update jabe.\n"
+          + "Write a note from the field, add a photo if you like. Joined workspaces send it to the server; "
+          + "otherwise it queues on the phone and appears in Export JSON. Location is optional.",
+            13, MUTED, false));
+        noteField = multiField("Note likhun / write your note…", 3);
+        fieldBox.addView(noteField);
+        Button photoBtn = button("Chhobi select korun / Pick a photo", NAVY);
+        photoBtn.setOnClickListener(v -> pickPhoto());
+        fieldBox.addView(photoBtn);
+        photoStatusView = text("Kono chhobi select kora nai / no photo selected", 13, MUTED, false);
+        fieldBox.addView(photoStatusView);
+        photoThumbView = new ImageView(this);
+        photoThumbView.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        photoThumbView.setVisibility(View.GONE);
+        LinearLayout.LayoutParams thumbP = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(160));
+        thumbP.setMargins(0, dp(6), 0, dp(6));
+        photoThumbView.setLayoutParams(thumbP);
+        fieldBox.addView(photoThumbView);
+        Button fieldBtn = button("Field update pathan / Send field update", TEAL);
+        fieldBtn.setOnClickListener(v -> submitFieldUpdate());
+        fieldBox.addView(fieldBtn);
+        fieldStatusView = text("", 13, MUTED, false);
+        fieldBox.addView(fieldStatusView);
+        root.addView(card(fieldBox));
+
+        // ---- caller-ID CRM cache (offline contacts) ----
+        LinearLayout crmBox = col(); crmBox.setPadding(0,0,0,0);
+        crmBox.addView(sectionTitle("Customer name cache / কাস্টমারের নাম"));
+        crmBox.addView(text(
+            "Customer der name-number ekhane paste korun, call list e number er pashe name dekhabe. "
+          + "Phone ei thake, kothao pathano hoy na. Format: proti line e \"Name, 01712345678\" "
+          + "ba JSON [{\"name\":\"Rahim Traders\",\"number\":\"01712345678\"}].\n"
+          + "Paste customer names/numbers; matching calls show the name. Stored only on this phone, never sent.",
+            13, MUTED, false));
+        contactsField = multiField("Rahim Traders, 01712345678\nKarim Store, 01812345678", 3);
+        crmBox.addView(contactsField);
+        Button contactsBtn = button("Name save korun / Save names", NAVY);
+        contactsBtn.setOnClickListener(v -> saveContacts());
+        crmBox.addView(contactsBtn);
+        Button contactsClearBtn = button("Saved name muche felun / Clear saved names", MUTED);
+        contactsClearBtn.setOnClickListener(v -> {
+            try {
+                prefs.edit().remove("crmContactsJson").apply();
+                refreshContactsStatus();
+                renderCallRows();
+                toast("Saved name muche fela hoyeche / saved names cleared");
+            } catch (Throwable ignored) { }
+        });
+        crmBox.addView(contactsClearBtn);
+        contactsStatusView = text("", 13, MUTED, false);
+        crmBox.addView(contactsStatusView);
+        root.addView(card(crmBox));
+
         // ---- background sync reliability ----
         LinearLayout bgBox = col(); bgBox.setPadding(0,0,0,0);
         bgBox.addView(sectionTitle("Background sync thik rakha / Keep background sync alive"));
@@ -325,6 +415,11 @@ public class MainActivity extends Activity {
     }
     @Override public void onRequestPermissionsResult(int code, String[] p, int[] r) {
         super.onRequestPermissionsResult(code, p, r);
+        if (code == REQ_LOCATION) {
+            // Location is optional either way; just update the hint text.
+            refreshFieldStatus();
+            return;
+        }
         refresh();
     }
 
@@ -420,6 +515,8 @@ public class MainActivity extends Activity {
     void refreshInner() {
         refreshJoinStatus();
         refreshBackgroundStatus();
+        refreshFieldStatus();
+        refreshContactsStatus();
         if (!hasPerms()) {
             statusView.setText("⚠ Permission ekhono dewa hoy nai. Uporer button e tap kore call-log permission din.\n"
                 + "Permission not granted yet — tap the button above.");
@@ -487,6 +584,7 @@ public class MainActivity extends Activity {
             return;
         }
         SimpleDateFormat fmt = new SimpleDateFormat("dd MMM, hh:mm a", Locale.US);
+        Map<String, String> crm = loadCrmContacts();
         boolean first = true;
         for (SyncEngine.Call c : currentCalls) {
             if (!first) {
@@ -503,8 +601,13 @@ public class MainActivity extends Activity {
             LinearLayout top = new LinearLayout(this);
             top.setOrientation(LinearLayout.HORIZONTAL);
             top.setGravity(android.view.Gravity.CENTER_VERTICAL);
-            TextView num = text(c.number + (c.name.isEmpty() ? "" : "  (" + c.name + ")"),
-                    16, INK, true);
+            String crmName = crm.get(SyncEngine.normalizePhone(c.number));
+            String label = c.number;
+            if (crmName != null && !crmName.isEmpty())
+                label += "  (" + crmName + ")";
+            if (!c.name.isEmpty() && !c.name.equals(crmName))
+                label += "  (" + c.name + ")";
+            TextView num = text(label, 16, INK, true);
             num.setLayoutParams(new LinearLayout.LayoutParams(0,
                     ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             top.addView(num);
@@ -533,9 +636,14 @@ public class MainActivity extends Activity {
 
     String pendingNote() {
         int queued = SyncEngine.queueCount(this);
-        return queued > 0
+        int fieldQueued = 0;
+        try { fieldQueued = SyncEngine.fieldQueueCount(this); } catch (Throwable ignored) { }
+        String s = queued > 0
             ? "\n⏳ " + queued + " batch offline queue te ache. Sync now dile pathabe."
             : "";
+        if (fieldQueued > 0)
+            s += "\n⏳ " + fieldQueued + " field update queue te ache.";
+        return s;
     }
 
     void refreshJoinStatus() {
@@ -551,6 +659,384 @@ public class MainActivity extends Activity {
                 + "Join with the server URL and invite code from your manager. "
                 + "Without joining, sync is off (export still works).");
         }
+    }
+
+    // ---------- Field update: photo, location, submit ----------
+    void pickPhoto() {
+        try {
+            Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+            i.setType("image/*");
+            i.addCategory(Intent.CATEGORY_OPENABLE);
+            startActivityForResult(Intent.createChooser(i, "Chhobi select korun / Pick a photo"),
+                    REQ_PHOTO);
+        } catch (Throwable t) {
+            toast("Chhobi picker khula jay nai / could not open photo picker");
+        }
+    }
+
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQ_PHOTO) return;
+        try {
+            if (resultCode != RESULT_OK || data == null || data.getData() == null) return;
+            selectedPhotoUri = data.getData();
+            selectedPhotoName = displayName(selectedPhotoUri);
+            if (photoStatusView != null)
+                photoStatusView.setText("📷 " + (selectedPhotoName.isEmpty()
+                        ? "Chhobi select hoyeche / photo selected" : selectedPhotoName));
+            showThumbnail(selectedPhotoUri);
+        } catch (Throwable t) {
+            selectedPhotoUri = null;
+            if (photoStatusView != null)
+                photoStatusView.setText("Chhobi neya jay nai, note pathano jabe / photo could not be read, note can still be sent");
+        }
+    }
+
+    String displayName(Uri uri) {
+        try (Cursor c = getContentResolver().query(uri,
+                new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (c != null && c.moveToFirst()) {
+                int idx = c.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                if (idx >= 0 && c.getString(idx) != null) return c.getString(idx);
+            }
+        } catch (Throwable ignored) { }
+        String seg = uri.getLastPathSegment();
+        return seg == null ? "" : seg;
+    }
+
+    void showThumbnail(Uri uri) {
+        try {
+            BitmapFactory.Options bounds = new BitmapFactory.Options();
+            bounds.inJustDecodeBounds = true;
+            try (InputStream in = getContentResolver().openInputStream(uri)) {
+                BitmapFactory.decodeStream(in, null, bounds);
+            }
+            BitmapFactory.Options opts = new BitmapFactory.Options();
+            opts.inSampleSize = sampleSize(bounds.outWidth, bounds.outHeight, 512);
+            Bitmap bmp;
+            try (InputStream in = getContentResolver().openInputStream(uri)) {
+                bmp = BitmapFactory.decodeStream(in, null, opts);
+            }
+            if (bmp != null && photoThumbView != null) {
+                photoThumbView.setImageBitmap(bmp);
+                photoThumbView.setVisibility(View.VISIBLE);
+            }
+        } catch (Throwable ignored) {
+            if (photoThumbView != null) photoThumbView.setVisibility(View.GONE);
+        }
+    }
+
+    static int sampleSize(int w, int h, int maxDim) {
+        int sample = 1;
+        while (w / (sample * 2) >= maxDim || h / (sample * 2) >= maxDim) sample *= 2;
+        return sample;
+    }
+
+    boolean hasLocationPerm() {
+        try {
+            return checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)
+                    == PackageManager.PERMISSION_GRANTED;
+        } catch (Throwable t) { return false; }
+    }
+
+    /** Last-known location only. Null when denied/unavailable — never blocks. */
+    JSONObject locationSnapshot() {
+        try {
+            if (!hasLocationPerm()) {
+                try {
+                    requestPermissions(new String[]{
+                            Manifest.permission.ACCESS_FINE_LOCATION}, REQ_LOCATION);
+                } catch (Throwable ignored) { }
+                return null;
+            }
+            LocationManager lm = (LocationManager) getSystemService(LOCATION_SERVICE);
+            if (lm == null) return null;
+            Location best = null;
+            String[] providers = {LocationManager.GPS_PROVIDER,
+                    LocationManager.NETWORK_PROVIDER, LocationManager.PASSIVE_PROVIDER};
+            for (String provider : providers) {
+                try {
+                    Location loc = lm.getLastKnownLocation(provider);
+                    if (loc != null && (best == null || loc.getTime() > best.getTime()))
+                        best = loc;
+                } catch (Throwable ignored) { }
+            }
+            if (best == null) return null;
+            JSONObject o = new JSONObject();
+            o.put("lat", best.getLatitude());
+            o.put("lng", best.getLongitude());
+            if (best.hasAccuracy()) o.put("accuracy", (double) best.getAccuracy());
+            o.put("provider", best.getProvider() == null ? "" : best.getProvider());
+            o.put("at", best.getTime());
+            return o;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /** Downscale to <=1024px JPEG whose base64 stays ~300KB. Null if not possible. */
+    String encodePhotoBase64(Uri uri) {
+        Bitmap bmp = null;
+        try {
+            BitmapFactory.Options bounds = new BitmapFactory.Options();
+            bounds.inJustDecodeBounds = true;
+            try (InputStream in = getContentResolver().openInputStream(uri)) {
+                if (in == null) return null;
+                BitmapFactory.decodeStream(in, null, bounds);
+            }
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null;
+            BitmapFactory.Options opts = new BitmapFactory.Options();
+            opts.inSampleSize = sampleSize(bounds.outWidth, bounds.outHeight, 1024);
+            try (InputStream in = getContentResolver().openInputStream(uri)) {
+                if (in == null) return null;
+                bmp = BitmapFactory.decodeStream(in, null, opts);
+            }
+            if (bmp == null) return null;
+            int maxDim = Math.max(bmp.getWidth(), bmp.getHeight());
+            if (maxDim > 1024) {
+                float scale = 1024f / maxDim;
+                Bitmap scaled = Bitmap.createScaledBitmap(bmp,
+                        Math.max(1, Math.round(bmp.getWidth() * scale)),
+                        Math.max(1, Math.round(bmp.getHeight() * scale)), true);
+                if (scaled != bmp) { bmp.recycle(); bmp = scaled; }
+            }
+            for (int quality = 80; quality >= 35; quality -= 15) {
+                ByteArrayOutputStream out = new ByteArrayOutputStream();
+                if (!bmp.compress(Bitmap.CompressFormat.JPEG, quality, out)) return null;
+                byte[] bytes = out.toByteArray();
+                if (bytes.length <= MAX_PHOTO_BYTES)
+                    return Base64.encodeToString(bytes, Base64.NO_WRAP);
+            }
+            return null;
+        } catch (Throwable t) {
+            return null;
+        } finally {
+            try { if (bmp != null) bmp.recycle(); } catch (Throwable ignored) { }
+        }
+    }
+
+    void refreshFieldStatus() {
+        if (fieldStatusView == null) return;
+        int queued = 0;
+        try { queued = SyncEngine.fieldQueueCount(this); } catch (Throwable ignored) { }
+        fieldStatusView.setText(queued > 0
+                ? "⏳ " + queued + " field update phone e queue te ache. Workspace join + Sync now dile server e jabe, Export JSON eo paben."
+                  + " / queued on phone; join + Sync now sends them, Export JSON includes them."
+                : (hasLocationPerm()
+                    ? "Location permission ache — update er sathe last-known location jabe. / location will be attached."
+                    : "Location optional — permission na dile location charai update jabe. / updates send without location if not permitted."));
+    }
+
+    void submitFieldUpdate() {
+        try { submitFieldUpdateInner(); }
+        catch (Throwable t) {
+            toast("Field update pathano jay nai / could not send field update");
+        }
+    }
+
+    void submitFieldUpdateInner() {
+        final String note = noteField == null ? "" : noteField.getText().toString().trim();
+        final Uri photoUri = selectedPhotoUri;
+        final String photoName = selectedPhotoName;
+        if (note.isEmpty() && photoUri == null) {
+            toast("Age note likhun ba chhobi din / write a note or pick a photo first");
+            return;
+        }
+        final JSONObject location = locationSnapshot();
+        toast("Field update pathano hocche… / sending field update…");
+        new Thread(() -> {
+            boolean photoSkipped = false;
+            String message;
+            boolean done = false;
+            try {
+                JSONObject payload = new JSONObject();
+                payload.put("note", note);
+                long now = System.currentTimeMillis();
+                payload.put("timestamp", now);
+                payload.put("createdAt", now);
+                payload.put("device", SyncEngine.deviceId(this));
+                String staffName = prefs.getString("staffName", "");
+                if (staffName != null && !staffName.isEmpty())
+                    payload.put("staffName", staffName);
+                String workspaceId = prefs.getString("workspaceId", "");
+                if (workspaceId != null && !workspaceId.isEmpty())
+                    payload.put("workspaceId", workspaceId);
+                payload.put("location", location == null ? JSONObject.NULL : location);
+                if (photoUri != null) {
+                    String b64 = encodePhotoBase64(photoUri);
+                    if (b64 != null && b64.length() <= 310_000) {
+                        payload.put("photoBase64", b64);
+                        payload.put("photoName", photoName);
+                        payload.put("photoMime", "image/jpeg");
+                    } else {
+                        photoSkipped = true;
+                    }
+                }
+                String json = payload.toString();
+                if (SyncEngine.isJoined(this)) {
+                    String url = SyncEngine.serverUrl(this) + "/api/field-updates";
+                    boolean sent = SyncEngine.postJson(url, SyncEngine.staffToken(this), json);
+                    if (sent) {
+                        done = true;
+                        message = "✅ Field update server e geche / sent to server";
+                    } else if (SyncEngine.enqueueFieldUpdate(this, json)) {
+                        done = true;
+                        message = "⏳ Server e jay nai — phone e queue te rakha holo, Sync now dile abar try hobe"
+                                + " / could not reach server, queued on phone";
+                    } else {
+                        message = "❌ Field update rakha jay nai / could not save field update";
+                    }
+                } else if (SyncEngine.enqueueFieldUpdate(this, json)) {
+                    done = true;
+                    message = "⏳ Workspace join kora nai — phone e queue te rakha holo, Export JSON e paben"
+                            + " / not joined, queued on phone and included in Export JSON";
+                } else {
+                    message = "❌ Field update rakha jay nai / could not save field update";
+                }
+            } catch (Throwable t) {
+                message = "❌ Field update pathano jay nai / could not send field update";
+            }
+            if (photoSkipped)
+                message += "\n⚠ Chhobi ta boro/read kora jay nai bole chhobi chara pathano hoyeche"
+                        + " / photo was too large or unreadable, sent without it";
+            if (location == null)
+                message += "\nLocation jog hoy nai (optional) / sent without location";
+            final String finalMessage = message;
+            final boolean finalDone = done;
+            runOnUiThread(() -> {
+                try {
+                    toast(finalMessage);
+                    if (finalDone) {
+                        if (noteField != null) noteField.setText("");
+                        selectedPhotoUri = null;
+                        selectedPhotoName = "";
+                        if (photoStatusView != null)
+                            photoStatusView.setText("Kono chhobi select kora nai / no photo selected");
+                        if (photoThumbView != null) {
+                            photoThumbView.setImageBitmap(null);
+                            photoThumbView.setVisibility(View.GONE);
+                        }
+                    }
+                    refreshFieldStatus();
+                } catch (Throwable ignored) { }
+            });
+        }).start();
+    }
+
+    // ---------- Caller-ID CRM cache (offline, SharedPreferences) ----------
+    Map<String, String> loadCrmContacts() {
+        Map<String, String> map = new HashMap<>();
+        try {
+            String raw = prefs.getString("crmContactsJson", "");
+            if (raw == null || raw.trim().isEmpty()) return map;
+            JSONObject o = new JSONObject(raw);
+            Iterator<String> keys = o.keys();
+            while (keys.hasNext()) {
+                String key = keys.next();
+                String name = o.optString(key, "");
+                if (!key.isEmpty() && !name.isEmpty()) map.put(key, name);
+            }
+        } catch (Throwable ignored) { }
+        return map;
+    }
+
+    void refreshContactsStatus() {
+        if (contactsStatusView == null) return;
+        int n = loadCrmContacts().size();
+        contactsStatusView.setText(n > 0
+                ? "✅ " + n + " customer name save ache (sudhu ei phone e). / saved on this phone only."
+                : "Ekhono kono name save nai. / no names saved yet.");
+    }
+
+    void saveContacts() {
+        try {
+            String input = contactsField == null ? "" : contactsField.getText().toString().trim();
+            if (input.isEmpty()) {
+                toast("Age name-number paste korun / paste names and numbers first");
+                return;
+            }
+            Map<String, String> merged = loadCrmContacts();
+            int added = parseContactsInto(input, merged);
+            if (added <= 0) {
+                toast("Name-number bujha jay nai — format check korun / could not read any name/number");
+                return;
+            }
+            JSONObject o = new JSONObject();
+            for (Map.Entry<String, String> e : merged.entrySet())
+                o.put(e.getKey(), e.getValue());
+            prefs.edit().putString("crmContactsJson", o.toString()).apply();
+            contactsField.setText("");
+            refreshContactsStatus();
+            renderCallRows();
+            toast("✅ " + added + " name save hoyeche / names saved");
+        } catch (Throwable t) {
+            toast("Name save hoy nai / could not save names");
+        }
+    }
+
+    /** Accepts JSON array, JSON object map, or one "Name, number" per line. */
+    int parseContactsInto(String input, Map<String, String> into) {
+        int added = 0;
+        try {
+            if (input.startsWith("[")) {
+                JSONArray arr = new JSONArray(input);
+                for (int i = 0; i < arr.length(); i++) {
+                    JSONObject item = arr.optJSONObject(i);
+                    if (item == null) continue;
+                    String name = item.optString("name", "").trim();
+                    String number = item.optString("number",
+                            item.optString("phone", item.optString("mobile", "")));
+                    if (putContact(into, name, number)) added++;
+                }
+                return added;
+            }
+            if (input.startsWith("{")) {
+                JSONObject obj = new JSONObject(input);
+                Iterator<String> keys = obj.keys();
+                while (keys.hasNext()) {
+                    String key = keys.next();
+                    Object v = obj.opt(key);
+                    if (v instanceof JSONObject) {
+                        JSONObject item = (JSONObject) v;
+                        String name = item.optString("name", "").trim();
+                        String number = item.optString("number",
+                                item.optString("phone", item.optString("mobile", key)));
+                        if (putContact(into, name, number)) added++;
+                    } else if (v != null) {
+                        // {"01712345678": "Rahim Traders"} or {"Rahim": "017..."}
+                        String val = String.valueOf(v).trim();
+                        if (SyncEngine.normalizePhone(key).length() >= 7
+                                && SyncEngine.normalizePhone(val).length() < 7) {
+                            if (putContact(into, val, key)) added++;
+                        } else if (putContact(into, key, val)) added++;
+                    }
+                }
+                return added;
+            }
+        } catch (Throwable ignored) {
+            // Fall through to line parsing.
+        }
+        java.util.regex.Pattern phonePat =
+                java.util.regex.Pattern.compile("[+0-9][0-9\\- ]{6,}[0-9]");
+        for (String line : input.split("\\n")) {
+            String s = line.trim();
+            if (s.isEmpty()) continue;
+            java.util.regex.Matcher m = phonePat.matcher(s);
+            if (!m.find()) continue;
+            String number = m.group();
+            String name = (s.substring(0, m.start()) + " " + s.substring(m.end()))
+                    .replaceAll("[,;:\\-\\t]+", " ").trim().replaceAll("\\s+", " ");
+            if (putContact(into, name, number)) added++;
+        }
+        return added;
+    }
+
+    boolean putContact(Map<String, String> into, String name, String number) {
+        if (name == null || name.trim().isEmpty()) return false;
+        String key = SyncEngine.normalizePhone(number);
+        if (key.length() < 7) return false;
+        into.put(key, name.trim());
+        return true;
     }
 
     // ---------- Join / sync / export ----------
@@ -608,8 +1094,12 @@ public class MainActivity extends Activity {
     }
 
     void exportJson() {
-        if (currentCalls.isEmpty()) { toast("Export korar moto call nai / nothing to export"); return; }
-        String json = SyncEngine.payloadJson(this, officeAccount(), currentCalls);
+        int fieldQueued = 0;
+        try { fieldQueued = SyncEngine.fieldQueueCount(this); } catch (Throwable ignored) { }
+        if (currentCalls.isEmpty() && fieldQueued == 0) {
+            toast("Export korar moto call nai / nothing to export"); return;
+        }
+        String json = SyncEngine.exportJson(this, officeAccount(), currentCalls);
         ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
         if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("callproof", json));
         Intent send = new Intent(Intent.ACTION_SEND);
